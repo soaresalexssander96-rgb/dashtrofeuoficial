@@ -26,7 +26,9 @@
   QUEM VÊ O QUÊ: veja a constante PERFIS no script do hub.
   ADMINISTRADORES: e-mails e senha ficam no Apps Script dos GERENTES (propriedades ADMIN_EMAILS e
   ADMIN_SENHA). O login de admin é conferido lá. Admin libera tudo em qualquer perfil.
-  MODO APRESENTAÇÃO: botão 🎬 na barra (só admin), em qualquer painel.
+  MODO APRESENTAÇÃO: botão 🎬 na tela de escolha de perfil (só admin) → escolhe Gerentes, Sênior ou Vendedores.
+  A apresentação abre direto, sem mostrar o painel antes; ao sair, volta para a escolha de perfil.
+  PARCIAL (só admin): botão 📊 nos 3 painéis — bloco parte-parcial-js (arte de Natal).
   🎄 EDIÇÃO DE NATAL: abertura em vídeo (bloco id="video-natal", em base64, no fim do arquivo;
      ou use VIDEO_INTRO_ARQUIVO no script do hub). Tema dos painéis: blocos parte-natal-css / parte-natal-js.
   SUSPENSE / ROTATIVO: constante DESTAQUE dentro de cada painel (modo 'apresentacao' | 'rotativo' | 'desligado').
@@ -176,8 +178,6 @@ button{font:inherit;color:inherit}
 #palco iframe.ativo{visibility:visible;opacity:1;z-index:1}
 
 /* Admin */
-.hb-apres{display:flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:30px;border:1px solid #000;cursor:pointer;font-weight:900;font-size:.78em;letter-spacing:.5px;color:#140e00;background:linear-gradient(135deg,#fff3b0,#ffd24a 45%,#b8860b);box-shadow:0 4px 18px -4px rgba(255,210,74,.7)}
-.hb-apres:hover{filter:brightness(1.08)}
 .hb-admin-wrap{position:relative}
 .hb-admin{display:flex;align-items:center;gap:5px;height:38px;padding:0 12px;border-radius:30px;cursor:pointer;font-size:.78em;color:#ffd24a;background:rgba(255,210,74,.1);border:1px solid rgba(255,210,74,.45)}
 .hb-admin b{letter-spacing:2px;font-weight:900}
@@ -194,7 +194,36 @@ button{font:inherit;color:inherit}
 .pk-link{margin-top:10px;background:none;border:0;color:#bfa762;font-weight:800;font-size:1em;cursor:pointer;padding:4px 8px;border-radius:8px}
 .pk-link:hover{color:#ffd24a;background:rgba(255,210,74,.06)}
 .pk-link.oculto{display:none}
-@media (max-width:860px){ .hb-apres b,.hb-admin b{display:none} .hb-apres,.hb-admin{padding:0 10px;height:36px} }
+@media (max-width:860px){ .hb-admin b{display:none} .hb-admin{padding:0 10px;height:36px} }
+
+/* Modo apresentação: botão no picker, menu e tela de preparo */
+.pk-admin-bts{display:inline-flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.pk-admin button.pk-apres{border:1px solid #000;color:#140e00;font-weight:900;background:linear-gradient(135deg,#fff3b0,#ffd24a 45%,#b8860b);box-shadow:0 4px 18px -4px rgba(255,210,74,.7)}
+.pk-admin button.pk-apres:hover{filter:brightness(1.08)}
+.apm-card{max-width:620px}
+.apm-card .modal-ico{font-size:1.6em}
+.apm-ops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:4px}
+.apm-op{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 10px;border-radius:16px;cursor:pointer;text-align:center;
+  background:color-mix(in srgb,var(--c) 8%,rgba(3,5,12,.7));border:1px solid color-mix(in srgb,var(--c) 45%,transparent);transition:transform .2s,box-shadow .2s}
+button.apm-op:hover{transform:translateY(-3px);box-shadow:0 10px 30px -8px var(--c)}
+.apm-op b{font-size:.95em;color:#fff}
+.apm-op small{color:var(--mut2);font-size:.75em;font-weight:700}
+.apm-ico{font-size:1.8em}
+.apm-dupla{cursor:default}
+.apm-sub{display:flex;flex-direction:column;gap:6px;width:100%}
+.apm-sub button{padding:7px 6px;border-radius:10px;cursor:pointer;font-weight:800;font-size:.74em;color:#fff;background:color-mix(in srgb,var(--c) 14%,transparent);border:1px solid color-mix(in srgb,var(--c) 50%,transparent)}
+.apm-sub button:hover{background:color-mix(in srgb,var(--c) 30%,transparent)}
+@media (max-width:560px){.apm-ops{grid-template-columns:1fr}}
+#ap-prep{position:fixed;inset:0;z-index:110;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;
+  background:radial-gradient(800px 400px at 50% 50%,rgba(255,210,74,.12),transparent 70%),#000;transition:opacity .5s}
+#ap-prep.oculto{display:none!important}
+#ap-prep.saindo{opacity:0;pointer-events:none}
+#ap-prep .ct-barra i{background:var(--gold)}
+.app-ico{font-size:3em;filter:drop-shadow(0 0 20px rgba(255,210,74,.6))}
+.app-tit{font-family:var(--font-t);font-weight:800;letter-spacing:5px;font-size:clamp(1em,3vw,1.5em);color:var(--gold)}
+.app-sub{color:var(--mut2);font-weight:700;font-size:.85em;letter-spacing:1px;min-height:1.2em;max-width:520px}
+.app-x{margin-top:10px;background:none;border:1px solid var(--line2);border-radius:20px;padding:7px 16px;color:var(--mut2);font-weight:700;cursor:pointer}
+.app-x:hover{color:#fff;border-color:#fff}
 
 /* Cortina de transição entre painéis */
 #cortina{position:absolute;inset:0;z-index:5;pointer-events:none;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;
@@ -428,7 +457,7 @@ html,body{background:#03050d}
   <div class="enfeites dir" aria-hidden="true"><i style="--h:52px;--c:#1fbf6a;--s:22px;--t:4.4s;--d:-1.5s"></i><i style="--h:104px;--c:#e8263f;--s:30px;--t:3.8s"></i><i style="--h:64px;--c:#ffd24a;--s:26px;--t:5s;--d:-.7s"></i></div>
   <div class="pk-topo">
     <div class="pk-marca"><i></i>NATAL DOS CAMPEÕES · REGIONAL CAMPO BOM</div>
-    <div class="pk-admin" id="pk-admin">👑 <span>Administrador <b id="pk-admin-email"></b> · todos os acessos liberados</span><button type="button" id="pk-admin-sair">Sair do admin</button></div>
+    <div class="pk-admin" id="pk-admin">👑 <span>Administrador <b id="pk-admin-email"></b> · todos os acessos liberados</span><span class="pk-admin-bts"><button type="button" class="pk-apres" id="pk-apres">🎬 Modo Apresentação</button><button type="button" id="pk-admin-sair">Sair do admin</button></span></div>
     <h1>Quem está <em>entrando</em>?</h1>
     <p>"Regional com o maior número de lojas entregando meta na Diretoria Virtual"</p>
     <div class="pk-selo">🎄 EDIÇÃO ESPECIAL DE NATAL</div>
@@ -464,7 +493,6 @@ html,body{background:#03050d}
     <div class="hb-marca">🎄 NATAL <span>DOS</span> CAMPEÕES</div>
     <nav id="hb-nav" aria-label="Painéis"><span class="hb-pill" id="hb-pill"></span></nav>
     <div class="hb-acoes">
-      <button class="hb-apres oculto" id="hb-apres" type="button" title="Modo Apresentação deste painel (só admin)"><span>🎬</span><b>Apresentar</b></button>
       <div class="hb-admin-wrap oculto" id="hb-admin-wrap">
         <button class="hb-admin" id="hb-admin" type="button" title="Administrador">👑<b>ADMIN</b></button>
         <div class="hb-admin-menu" id="hb-admin-menu"><small>Logado como</small><b id="hb-admin-email"></b><button type="button" id="hb-admin-sair">Sair do modo admin</button></div>
@@ -475,6 +503,29 @@ html,body{background:#03050d}
   <main id="palco">
     <div id="cortina"><div class="ct-ico" id="ct-ico"></div><div class="ct-txt" id="ct-txt"></div><div class="ct-sub" id="ct-sub"></div><div class="ct-barra"><i></i></div></div>
   </main>
+</div>
+
+<!-- ================= MODO APRESENTAÇÃO (admin) ================= -->
+<div class="modal" id="ap-menu" role="dialog" aria-modal="true" aria-labelledby="apm-tit">
+  <div class="modal-card apm-card">
+    <div class="modal-ico">🎬</div>
+    <h2 id="apm-tit">MODO APRESENTAÇÃO</h2>
+    <p>Quem você quer apresentar? A apresentação abre direto, sem mostrar o resultado antes.</p>
+    <div class="apm-ops">
+      <button type="button" class="apm-op" data-painel="gerente" style="--c:#ffd24a"><span class="apm-ico">🏆</span><b>Gerentes</b><small>Troféu Global</small></button>
+      <button type="button" class="apm-op" data-painel="senior" style="--c:#ff4d5e"><span class="apm-ico">⭐</span><b>Ass. Sênior</b><small>NSL Sênior</small></button>
+      <div class="apm-op apm-dupla" style="--c:#2ee59d"><span class="apm-ico">🛍️</span><b>Vendedores</b>
+        <span class="apm-sub"><button type="button" data-painel="vendedor" data-tipo="pct">🎯 Melhor %</button><button type="button" data-painel="vendedor" data-tipo="fat">💰 Faturamento</button></span></div>
+    </div>
+    <button class="btn-link" id="apm-fechar" type="button">Cancelar</button>
+  </div>
+</div>
+<div id="ap-prep" class="oculto" aria-live="polite">
+  <div class="app-ico">🎬</div>
+  <div class="app-tit" id="app-tit">PREPARANDO A APRESENTAÇÃO</div>
+  <div class="app-sub" id="app-sub">Carregando os dados mais recentes...</div>
+  <div class="ct-barra"><i></i></div>
+  <button type="button" class="app-x" id="app-x">Cancelar</button>
 </div>
 
 <div class="toast-hub" id="toast-hub"></div>
@@ -641,7 +692,8 @@ const HubAdmin = {
 window.__hubAdmin = HubAdmin;
 // Ao abrir o hub: o admin salvo só vale depois que o servidor confere o token
 function limparAdminLocal() { ls.del(LS_ADMIN); if (ls.get(CHAVE_GERENTE) === 'ADMIN') ls.del(CHAVE_GERENTE); }
-setTimeout(function () {
+// (espera o arquivo terminar de carregar: a URL da planilha está no bloco do painel dos gerentes, lá embaixo)
+function validarAdminSalvo() {
     const o = lerAdminLS();
     if (!o) { if (ls.get(CHAVE_GERENTE) === 'ADMIN') ls.del(CHAVE_GERENTE); return; }
     if (expDoToken(o.t) < Date.now()) { limparAdminLocal(); return; }
@@ -649,7 +701,9 @@ setTimeout(function () {
         if (r && r.ok) { adminValidado = true; ls.set(CHAVE_GERENTE, 'ADMIN'); aoMudarAdmin(null, true); }
         else { limparAdminLocal(); aoMudarAdmin(null, false); }
     }).catch(() => {});   // sem internet: continua sem admin e tenta de novo na próxima vez
-}, 0);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(validarAdminSalvo, 0));
+else setTimeout(validarAdminSalvo, 0);
 
 /* ===================== FONTES DOS PAINÉIS ===================== */
 const cacheFonte = {};
@@ -1052,14 +1106,14 @@ function mostrarPicker(animar = true) {
 function esconderPicker() { $('picker').classList.add('oculto'); $('picker').classList.remove('ativo', 'escolhendo'); }
 
 document.addEventListener('keydown', e => {
-    if ($('picker').classList.contains('oculto') || $('login-g').classList.contains('show')) return;
+    if ($('picker').classList.contains('oculto') || $('login-g').classList.contains('show') || $('ap-menu').classList.contains('show') || apresentando) return;
     const n = parseInt(e.key, 10);
     if (n >= 1 && n <= ORDEM_PERFIS.length) escolherPerfil(ORDEM_PERFIS[n - 1]);
 });
 
 let escolhendo = false;
 async function escolherPerfil(id) {
-    if (escolhendo || !PERFIS[id]) return;
+    if (escolhendo || apresentando || !PERFIS[id]) return;
     const p = PERFIS[id];
     if (p.exigeLogin && !gerenteLogado()) { somTick(0, 523); abrirLoginGerente(); return; }
     escolhendo = true;
@@ -1139,40 +1193,148 @@ function atualizarAdminUI() {
     $('pk-admin-email').textContent = adm ? HubAdmin.email() : '';
     $('pk-admin-entrar').classList.toggle('oculto', adm);
     $('hb-admin-wrap').classList.toggle('oculto', !adm);
-    $('hb-apres').classList.toggle('oculto', !adm);
+    if (!adm) $('ap-menu').classList.remove('show');
     $('hb-admin-email').textContent = adm ? HubAdmin.email() : '';
     if (!adm) $('hb-admin-menu').classList.remove('show');
 }
 $('hb-admin').addEventListener('click', e => { e.stopPropagation(); $('hb-admin-menu').classList.toggle('show'); });
 document.addEventListener('click', e => { if (!e.target.closest('#hb-admin-wrap')) $('hb-admin-menu').classList.remove('show'); });
 $('hb-admin-sair').addEventListener('click', () => { HubAdmin.sair(); toast('Modo administrador encerrado.'); });
-$('hb-apres').addEventListener('click', () => {
-    const f = painelAtual && frames[painelAtual];
-    const w = f && f.el.contentWindow;
-    if (w && typeof w.abrirApresentacao === 'function') {
-        // tela cheia pelo próprio clique (o navegador só deixa com um clique da pessoa)
-        if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
-        try { w.abrirApresentacao(); } catch (e) { toast('Não consegui abrir a apresentação.'); }
-    }
-    else toast('Aguarde o painel terminar de carregar.');
+/* ===================== 🎬 MODO APRESENTAÇÃO (admin, a partir da escolha de perfil) =====================
+   O painel abre escondido atrás de uma tela preta, espera os dados atualizados e já entra direto na
+   apresentação (o resultado nunca aparece antes). Ao sair, o painel é destruído (para tudo, inclusive
+   o senna.mp3) e volta para a escolha de perfil. */
+const APRES = {
+    gerente:  { titulo: 'TROFÉU GLOBAL · GERENTES',
+                pronto: "isAdmin() && listaCompletaFiliais.length >= 3",
+                aberta: "document.getElementById('apresentacao').classList.contains('show')",
+                abrir:  () => 'abrirApresentacao()' },
+    senior:   { titulo: 'NSL SÊNIOR',
+                pronto: "adminBlack() && listaCompletaSeniores.length >= 3 && !!window.ApresentacaoBlack",
+                aberta: "!!(window.ApresentacaoBlack && ApresentacaoBlack.aberta())",
+                abrir:  () => 'abrirApresentacao()' },
+    vendedor: { titulo: 'VENDEDORES',
+                pronto: "adminVend() && dadosOk && VENDEDORES.length > 0 && !!window.ApresentacaoBlack",
+                aberta: "!!(window.ApresentacaoBlack && ApresentacaoBlack.aberta())",
+                abrir:  tipo => `abrirApresentacao('${tipo === 'fat' ? 'fat' : 'pct'}')` }
+};
+const SINCRONIZADO = "!/sincroniz|conectando/i.test((document.getElementById('texto-carregando') || {}).innerText || '')";
+let apresentando = null;   // { painel, tipo, id }
+let apresSeq = 0;
+
+function avaliarNoPainel(w, expr) { try { return !!w.eval(expr); } catch (e) { return false; } }
+function abrirMenuApresentacao() {
+    if (!HubAdmin.ativo()) return toast('Modo Apresentação disponível só para administradores.');
+    somTick(0, 660);
+    $('ap-menu').classList.add('show');
+}
+function fecharMenuApresentacao() { $('ap-menu').classList.remove('show'); }
+$('pk-apres').addEventListener('click', abrirMenuApresentacao);
+$('apm-fechar').addEventListener('click', fecharMenuApresentacao);
+$('ap-menu').addEventListener('click', e => {
+    if (e.target === $('ap-menu')) return fecharMenuApresentacao();
+    const b = e.target.closest('[data-painel]');
+    if (b && b.tagName === 'BUTTON') iniciarApresentacao(b.dataset.painel, b.dataset.tipo);
 });
-// O painel avisa quando a apresentação abre/fecha: a barra some e o painel ocupa a tela toda
+$('app-x').addEventListener('click', () => encerrarApresentacao());
+
+async function iniciarApresentacao(painel, tipo) {
+    const cfg = APRES[painel]; if (!cfg || apresentando) return;
+    if (!HubAdmin.ativo()) return toast('Modo Apresentação disponível só para administradores.');
+    // tela cheia pelo próprio clique (o navegador só deixa com um clique da pessoa)
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+    fecharMenuApresentacao();
+    const id = ++apresSeq;
+    apresentando = { painel, tipo, id };
+    const prep = $('ap-prep');
+    $('app-tit').textContent = cfg.titulo + (painel === 'vendedor' ? (tipo === 'fat' ? ' · FATURAMENTO' : ' · MELHOR %') : '');
+    $('app-sub').textContent = 'Carregando os dados mais recentes...';
+    prep.classList.remove('oculto', 'saindo');
+    somBraam(0, 55, 1.4, .5);
+
+    // o painel monta por baixo da tela preta, sem barra e no tamanho real
+    destruirFrames(); perfilAtual = null; painelAtual = null; trocando = false;
+    const hub = $('hub');
+    hub.classList.add('apresentando'); hub.classList.remove('oculto');
+    $('cortina').className = '';
+    ajustarEscala();
+    const f = criarFrame(painel);
+    f.el.classList.add('ativo');
+    await f.pronto;
+
+    const t0 = Date.now();
+    let avisouCache = false;
+    while (apresentando && apresentando.id === id) {
+        const w = frames[painel] && frames[painel].el.contentWindow;
+        const passou = Date.now() - t0;
+        if (w && avaliarNoPainel(w, cfg.pronto)) {
+            const sinc = avaliarNoPainel(w, SINCRONIZADO);
+            if (sinc || passou > 25000) {
+                if (!sinc && !avisouCache) { avisouCache = true; $('app-sub').textContent = 'A planilha está demorando: usando os últimos dados salvos.'; await esperar(1500); if (!apresentando || apresentando.id !== id) return; }
+                try { w.eval(cfg.abrir(tipo)); } catch (e) {}
+                if (avaliarNoPainel(w, cfg.aberta)) {
+                    hub.classList.add('apresentando');
+                    esconderPicker();
+                    // a apresentação tem um "fade-in": a tela preta só sai depois, para o painel não aparecer
+                    setTimeout(() => { if (apresentando && apresentando.id === id) prep.classList.add('saindo'); }, 900);
+                    setTimeout(() => { if (prep.classList.contains('saindo')) prep.classList.add('oculto'); }, 1450);
+                    try { frames[painel].el.contentWindow.focus(); } catch (e) {}
+                    return;
+                }
+            } else $('app-sub').textContent = 'Sincronizando com a planilha...';
+        }
+        if (passou > 60000) { $('app-sub').textContent = '⚠️ Não consegui carregar os dados. Confira a internet e tente de novo.'; return; }
+        await esperar(500);
+    }
+}
+
+// Para todos os sons (senna.mp3, prata, bronze, efeitos em <audio>) de um painel
+function pararSonsDoFrame(f) {
+    try { const w = f.el.contentWindow; if (w && w.__pararSons) w.__pararSons(); } catch (e) {}
+}
+function encerrarApresentacao() {
+    if (!apresentando) return;
+    apresentando = null;
+    $('ap-prep').classList.add('oculto'); $('ap-prep').classList.remove('saindo');
+    // esconde o painel na hora (o resultado não aparece) e corta o som já;
+    // o quadro é destruído logo depois, fora do clique que veio de dentro dele
+    $('hub').classList.add('oculto'); $('hub').classList.remove('apresentando');
+    Object.values(frames).forEach(pararSonsDoFrame);
+    setTimeout(() => { if (!apresentando) destruirFrames(); }, 0);
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    mostrarPicker();
+}
+
+// O painel avisa quando a apresentação abre/fecha
 window.__hubApresentacao = on => {
-    $('hub').classList.toggle('apresentando', !!on);
+    if (!on && apresentando) { encerrarApresentacao(); return; }   // saiu da apresentação: volta para a escolha de perfil
+    $('hub').classList.toggle('apresentando', !!on || !!apresentando);
     if (!on && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
     ajustarEscala();
 };
+// ESC com o foco fora do painel (ex.: depois de sair da tela cheia) também encerra
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && $('ap-menu').classList.contains('show')) { fecharMenuApresentacao(); return; }
+    if (e.key !== 'Escape' || !apresentando) return;
+    const w = frames[apresentando.painel] && frames[apresentando.painel].el.contentWindow;
+    let fechou = false;
+    try { if (w && w.ApresentacaoBlack && w.ApresentacaoBlack.aberta()) { w.ApresentacaoBlack.fechar(); fechou = true; } } catch (err) {}
+    try { if (!fechou && w && typeof w.fecharApresentacao === 'function') { w.fecharApresentacao(); fechou = true; } } catch (err) {}
+    if (apresentando) encerrarApresentacao();
+});
 
 // Admin entrou ou saiu (pelo hub ou de dentro de um painel)
 function aoMudarAdmin(origem, entrou) {
     atualizarAdminUI();
+    if (apresentando && !entrou) { encerrarApresentacao(); return; }
+    if (apresentando) return;
     if (!perfilAtual) { if (!$('picker').classList.contains('oculto')) montarCards(); return; }
     const p = PERFIS[perfilAtual];
     if (p.exigeLogin && !gerenteLogado()) { voltarAoPicker(); return; }
     const lista = paineisDoPerfil(perfilAtual), ids = lista.map(x => x[0]);
     // os outros painéis recarregam já com o acesso novo; o painel onde a pessoa clicou fica como está
     Object.keys(frames).forEach(k => {
-        if (!ids.includes(k) || !origem || frames[k].el.contentWindow !== origem) { frames[k].el.remove(); delete frames[k]; }
+        if (!ids.includes(k) || !origem || frames[k].el.contentWindow !== origem) { pararSonsDoFrame(frames[k]); frames[k].el.remove(); delete frames[k]; }
     });
     montarNav(lista);
     const alvo = ids.includes(painelAtual) ? painelAtual : ids[0];
@@ -1228,6 +1390,17 @@ const INTRO_DEPOIS = `<script>(function(){
   }).observe(ib, { attributes: true, attributeFilter: ['class'] });
 })();<\/script>`;
 
+// Controle de som: guarda todo áudio que o painel tocar (inclusive new Audio('senna.mp3'),
+// que não fica no HTML) para o hub conseguir parar tudo ao trocar de painel ou de apresentação.
+const CONTROLE_SOM = `<script>(function(){
+  var tocados = new Set(), play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function(){ tocados.add(this); return play.apply(this, arguments); };
+  window.__pararSons = function(){
+    tocados.forEach(function(m){ try { m.pause(); m.currentTime = 0; } catch(e){} });
+    try { document.querySelectorAll('audio,video').forEach(function(m){ try { m.pause(); } catch(e){} }); } catch(e){}
+  };
+  window.addEventListener('pagehide', window.__pararSons);
+})();<\/script>`;
 // Ponte: cada painel enxerga o admin central como window.BlackAdmin
 const PONTE_ADMIN = `<script>(function(){ try { var H = parent.__hubAdmin; if (!H) return;
   window.BlackAdmin = { ativo: function(){ return H.ativo(); }, email: function(){ return H.email(); }, token: function(){ return H.token(); },
@@ -1248,12 +1421,13 @@ function montarHtml(painelId) {
     const p = PAINEIS[painelId];
     let html = fonte(p.fonte);
     const ponte = `<script>window.__HUB={painel:'${painelId}',modo:'${p.modo || 'completo'}'};<\/script>`
-        + (p.modo === 'intro' ? INTRO_ANTES : PONTE_ADMIN + (p.modo === 'podio' ? PODIO_ANTES : ''));
+        + CONTROLE_SOM + (p.modo === 'intro' ? INTRO_ANTES : PONTE_ADMIN + (p.modo === 'podio' ? PODIO_ANTES : ''));
     html = html.replace(/<head(\s[^>]*)?>/i, m => m + ponte);
     let depois = p.modo === 'podio' ? PODIO_DEPOIS : p.modo === 'intro' ? INTRO_DEPOIS : '';
     depois += '<style id="natal-tema">' + fonte('parte-natal-css') + '</style><script>' + fonte('parte-natal-js') + '<\/script>';
     if (!p.modo && p.fonte === 'gerente') depois += GERENTE_DEPOIS;
     if (!p.modo && (p.fonte === 'senior' || p.fonte === 'vendedor')) depois += motorApresentacao();
+    if (!p.modo) depois += '<script>' + fonte('parte-parcial-js') + '<\/script>';   // 📊 parcial de Natal (só admin)
     if (depois) {
         const i = html.toLowerCase().lastIndexOf('</body>');
         html = i >= 0 ? html.slice(0, i) + depois + html.slice(i) : html + depois;
@@ -1279,7 +1453,7 @@ function criarFrame(painelId) {
     $('palco').appendChild(el);
     return (frames[painelId] = { el, pronto });
 }
-function destruirFrames() { Object.keys(frames).forEach(k => { frames[k].el.remove(); delete frames[k]; }); }
+function destruirFrames() { Object.keys(frames).forEach(k => { pararSonsDoFrame(frames[k]); frames[k].el.remove(); delete frames[k]; }); }
 function marcarCarregando(painelId, on) { const b = $('hb-nav').querySelector(`[data-painel="${painelId}"]`); if (b) b.classList.toggle('carregando', on); }
 
 /* ===================== HUB ===================== */
@@ -1365,6 +1539,7 @@ async function irPara(painelId, primeira = false) {
 
     if (!reduzMovimento) { somWhoosh(0, .45); cort.className = 'entra'; await esperar(primeira ? 300 : 420); }
     cort.className = 'fica';
+    if (painelAtual && frames[painelAtual]) pararSonsDoFrame(frames[painelAtual]);
     const f = criarFrame(painelId);
     Object.values(frames).forEach(x => x.el.classList.toggle('ativo', x === f));
     painelAtual = painelId;
@@ -1377,6 +1552,7 @@ async function irPara(painelId, primeira = false) {
 }
 
 function voltarAoPicker() {
+    if (apresentando) { encerrarApresentacao(); return; }
     destruirFrames(); perfilAtual = null; painelAtual = null; trocando = false;
     $('hub').classList.add('oculto'); $('hub').classList.remove('apresentando');
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
@@ -1386,7 +1562,7 @@ $('hb-perfil').addEventListener('click', () => { somWhoosh(0, .4); voltarAoPicke
 $('hb-reload').addEventListener('click', () => {
     if (!painelAtual || !frames[painelAtual]) return;
     const b = $('hb-reload'); b.classList.remove('girando'); void b.offsetWidth; b.classList.add('girando');
-    const pid = painelAtual; frames[pid].el.remove(); delete frames[pid]; painelAtual = null;
+    const pid = painelAtual; pararSonsDoFrame(frames[pid]); frames[pid].el.remove(); delete frames[pid]; painelAtual = null;
     irPara(pid, true);
 });
 
@@ -2602,8 +2778,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
         <div class="destaque-podio" id="destaque-podio" onclick="pularDestaque()" title="Toque para ver o pódio"></div>
         <div class="secao-lista-wrapper">
             <div id="banner-suspense-admin" class="banner-suspense-admin" data-html2canvas-ignore="true">
-                <span>🔒 <b>Suspense ativo</b> — só você vê o resultado.</span>
-                <button class="btn-top10 btn-apresentar" onclick="abrirApresentacao()">🎬 Apresentar</button>
+                <span>🔒 <b>Suspense ativo</b> — só você vê o resultado. Para apresentar: 🎬 na tela de escolha de perfil.</span>
             </div>
             <input type="text" id="busca-ranking" class="busca-ranking" placeholder="🔍 Pesquisar filial, cidade ou gerente..." onkeyup="filtrarSelecao('ranking')" data-html2canvas-ignore="true">
             <div class="secao-lista" id="lista-filiais">
@@ -2736,7 +2911,6 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
         <div id="tela-selecao-simul" class="tela-selecao" style="display:none;">
             <div style="display:flex;justify-content:center;margin-bottom:10px;gap:15px;flex-wrap:wrap;">
                 <button class="btn-voltar btn-logout" id="btn-logout-admin" onclick="deslogarSimulador()">Sair do Modo Admin</button>
-                <button class="btn-top10 btn-apresentar" onclick="abrirApresentacao()">🎬 Modo Apresentação</button>
                 <button class="btn-top10" onclick="abrirTelaComparativo()">⚖️ Comparativo de Lojas</button>
             </div>
             <div class="placeholder-compacto">
@@ -5818,8 +5992,8 @@ setTimeout(atualizarBannerSuspense, 0);
         @media (max-width: 768px) { .destaque-podio .destaque-global .dg-foto.dg-foto-q { width: min(100%, 230px); } .destaque-podio .destaque-global { padding: 16px 14px 14px; } }
 
         /* ===== PARCIAL DO ADMIN (imagem para o grupo) ===== */
-        .parcial-container { position: fixed; bottom: 24px; right: 24px; z-index: 1000; display: flex; flex-direction: column; align-items: flex-end; }
-        .parcial-btn { display: flex; align-items: center; gap: 8px; height: 54px; padding: 0 22px; border-radius: 30px; border: none; cursor: pointer; color: #fff; font: 800 .95em var(--font); letter-spacing: 1px; background: linear-gradient(135deg, #25D366, #128C7E); box-shadow: 0 6px 20px rgba(37,211,102,.45); transition: transform .2s; }
+        .parcial-container { position: fixed; bottom: 96px; right: 24px; z-index: 1000; display: flex; flex-direction: column; align-items: flex-end; }
+        .parcial-btn { display: flex; align-items: center; gap: 8px; height: 54px; padding: 0 22px; border-radius: 30px; border: none; cursor: pointer; color: #fff; font: 800 .95em var(--font); letter-spacing: 1px; background: linear-gradient(135deg, #e8263f, #8c0f22); border: 1px solid rgba(255,210,74,.6); box-shadow: 0 6px 20px rgba(232,38,63,.45); transition: transform .2s; }
         .parcial-btn:hover { transform: scale(1.06); }
         #parcial-modal { position: fixed; inset: 0; z-index: 99990; background: rgba(3,5,12,.88); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 16px; }
         #parcial-modal.show { display: flex; animation: fadeIn .25s ease; }
@@ -5831,7 +6005,7 @@ setTimeout(atualizarBannerSuspense, 0);
         .pm-imgs img { width: 100%; border-radius: 12px; display: block; border: 1px solid var(--line); }
         .pm-acoes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
         .pm-dica { color: var(--mut); font-size: .8em; text-align: center; padding: 0 18px 12px; }
-        @media (max-width:850px) { .parcial-container { bottom: 110px; right: 15px; } .parcial-btn { height: 48px; padding: 0 16px; } }
+        @media (max-width:850px) { .parcial-container { bottom: 180px; right: 15px; } .parcial-btn { height: 48px; padding: 0 16px; } }
     </style>
 </head>
 <body>
@@ -5991,8 +6165,7 @@ setTimeout(atualizarBannerSuspense, 0);
         <div class="destaque-podio" id="destaque-podio" onclick="pularDestaque()" title="Toque para ver o pódio"></div>
         <div class="secao-lista-wrapper">
             <div id="apb-banner" class="apb-banner" data-html2canvas-ignore="true">
-                <span>🔒 <b>Suspense ativo</b> — só você vê o resultado.</span>
-                <button class="apb-btn" onclick="abrirApresentacao()">🎬 Apresentar</button>
+                <span>🔒 <b>Suspense ativo</b> — só você vê o resultado. Para apresentar: 🎬 na tela de escolha de perfil.</span>
             </div>
             <input type="text" id="busca-ranking" class="busca-ranking" placeholder="🔍 Pesquisar filial ou cidade..." onkeyup="filtrarSelecao('ranking')" data-html2canvas-ignore="true">
             <div class="secao-lista" id="lista-selecao-ranking">
@@ -8044,6 +8217,10 @@ document.addEventListener('keydown', e => {
 
     // ---- moldura: fundo, título, troféu, faixa do mês, caixa da tabela e rodapé ----
     function pMoldura(ctx, H, cfg, pagina, totalPag, trofeu, tH) {
+        if (window.ParcialNatal) {   // 🎄 arte de Natal (motor do hub)
+            const d = diasProjecao();
+            return ParcialNatal.moldura(ctx, P_W, H, { l1: cfg.l1 || 'PARCIAL', l2: cfg.l2, topo: P_TOPO_TABELA, tH, trofeu, pagina, totalPag, dataRef: d.ref, mes: `${meses[mesTitulo]} / ${anoTitulo}` });
+        }
         ctx.fillStyle = '#05060c'; ctx.fillRect(0, 0, P_W, H);
         [[0, 0, 'rgba(214,20,90,.55)'], [P_W, 0, 'rgba(10,120,130,.42)'], [0, H, 'rgba(110,20,170,.5)'], [P_W, H, 'rgba(214,20,90,.3)']].forEach(([x, y, c]) => {
             const g = ctx.createRadialGradient(x, y, 0, x, y, P_W * .85); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, P_W, H);
@@ -8093,12 +8270,13 @@ document.addEventListener('keydown', e => {
         colunas.forEach(c => {
             pEsp(ctx, 1.5);
             pTexto(ctx, c.t, c.x, y, { tam: 20, peso: 800, cor: c.cor || '#ffffff', alinhar: c.esq ? 'left' : 'center' });
-            if (c.s) pTexto(ctx, c.s, c.x, y + 26, { tam: 15, peso: 700, cor: '#8d99ba', alinhar: c.esq ? 'left' : 'center' });
+            if (c.s) pTexto(ctx, c.s, c.x, y + 26, { tam: 15, peso: 700, cor: '#a8a0b4', alinhar: c.esq ? 'left' : 'center' });
             pEsp(ctx, 0);
         });
     }
 
     function pFundoLinha(ctx, i, y, total) {
+        if (window.ParcialNatal) return ParcialNatal.fundoLinha(ctx, i, y, total);
         pRR(ctx, 56, y + 4, P_W - 112, P_ROW - 8, 10);
         ctx.fillStyle = total ? 'rgba(255,210,74,.10)' : (i % 2 ? 'rgba(255,255,255,.035)' : 'rgba(255,255,255,.065)'); ctx.fill();
         if (total) { ctx.strokeStyle = 'rgba(255,210,74,.55)'; ctx.lineWidth = 1.5; ctx.stroke(); return; }
@@ -8110,7 +8288,7 @@ document.addEventListener('keydown', e => {
         const cfg = PARCIAL_TIPOS[tipo];
         const temTotal = false;   // linha de total regional desligada
         const tH = P_HEAD + itens.length * P_ROW + 14;
-        const H = P_TOPO_TABELA + tH + 180;
+        const H = P_TOPO_TABELA + tH + 190;
         const cv = document.createElement('canvas'); cv.width = P_W; cv.height = H;
         const ctx = cv.getContext('2d');
         pMoldura(ctx, H, cfg, pagina, totalPag, trofeu, tH);
@@ -9325,8 +9503,7 @@ try { if (typeof listaCompletaSeniores !== 'undefined' && listaCompletaSeniores.
 
         <div class="secao-lista-wrapper">
             <div id="apb-banner" class="apb-banner" data-html2canvas-ignore="true">
-                <span>🔒 <b>Suspense ativo</b> — só você vê o resultado.</span>
-                <button class="apb-btn" onclick="abrirApresentacao()">🎬 Apresentar</button>
+                <span>🔒 <b>Suspense ativo</b> — só você vê o resultado. Para apresentar: 🎬 na tela de escolha de perfil.</span>
             </div>
             <div class="chips-metrica" id="chips-metrica" data-html2canvas-ignore="true"></div>
             <input type="text" id="busca-ranking" class="busca-ranking" placeholder="🔍 Pesquisar vendedor, filial ou cidade..." oninput="renderizarRanking()" data-html2canvas-ignore="true">
@@ -11157,6 +11334,385 @@ carregarDados();
 </html>
 </script>
 <!-- Motor do Modo Apresentação (Sênior e Vendedores) -->
+<script type="text/plain" id="parte-parcial-js">
+/* =========================================================
+   📊 PARCIAL DE NATAL — motor compartilhado (Gerentes, Sênior e Vendedores)
+   O hub injeta este bloco nos 3 painéis (modo completo).
+   • ParcialNatal.moldura / .fundoLinha → arte de Natal (o Sênior usa na parcial dele)
+   • Gerentes e Vendedores: botão 📊 PARCIAL (só admin) com Cartão e CDC
+   ========================================================= */
+(function () {
+    if (window.ParcialNatal) return;
+    const W = 1080, LINHAS_PAG = 40, ROW = 48, HEAD = 70, TOPO = 320;
+    const VERM = '#e8263f', VERDE = '#1fbf6a', OURO = '#ffd24a', NEVE = '#f4f8ff';
+
+    /* ---------------- utilitários de desenho ---------------- */
+    function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+    function fonte(ctx, peso, tam, fam) { ctx.font = `${peso} ${tam}px ${fam === 'Sora' ? 'Sora, Inter' : 'Inter'}, 'Segoe UI', Arial, sans-serif`; }
+    function esp(ctx, px) { if ('letterSpacing' in ctx) ctx.letterSpacing = px + 'px'; }
+    function texto(ctx, txt, x, y, o = {}) {
+        fonte(ctx, o.peso || 700, o.tam || 24, o.fam); ctx.fillStyle = o.cor || '#fff';
+        ctx.textAlign = o.alinhar || 'left'; ctx.textBaseline = 'middle';
+        let t = String(txt);
+        if (o.maxW && ctx.measureText(t).width > o.maxW) { while (t.length > 1 && ctx.measureText(t + '…').width > o.maxW) t = t.slice(0, -1); t = t.trimEnd() + '…'; }
+        ctx.fillText(t, x, y);
+    }
+    function titulo(ctx, txt, x, y, tamMax, paradas, maxW) {
+        let tam = tamMax; fonte(ctx, 800, tam, 'Sora');
+        while (ctx.measureText(txt).width > maxW && tam > 40) { tam -= 2; fonte(ctx, 800, tam, 'Sora'); }
+        const g = ctx.createLinearGradient(0, y - tam * .8, 0, y + tam * .1); paradas.forEach(([o, c]) => g.addColorStop(o, c));
+        ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+        ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 6;
+        ctx.fillStyle = g; ctx.fillText(txt, x, y); ctx.restore();
+    }
+    function valor(ctx, v, mon, cx, y, cor = '#fff', tam = 26) {
+        const num = mon ? Math.round(Number(v) || 0).toLocaleString('pt-BR') : (Number(v) || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+        ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+        fonte(ctx, 800, tam); const wN = ctx.measureText(num).width;
+        let wP = 0; if (mon) { fonte(ctx, 700, Math.round(tam * .62)); wP = ctx.measureText('R$ ').width; }
+        let x = cx - (wN + wP) / 2;
+        if (mon) { ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillText('R$ ', x, y + 2); x += wP; }
+        fonte(ctx, 800, tam); ctx.fillStyle = cor; ctx.fillText(num, x, y);
+    }
+    function pill(ctx, txt, cx, y, cor, tam = 23) {
+        fonte(ctx, 900, tam); const w = Math.max(118, ctx.measureText(txt).width + 32), h = 34;
+        rr(ctx, cx - w / 2, y - h / 2, w, h, 17); ctx.fillStyle = cor + '2e'; ctx.fill(); ctx.strokeStyle = cor; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = cor; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, cx, y + 1);
+    }
+    const corPerc = (p, meta = 100) => p >= meta ? '#34f5a0' : (p >= meta * .9 ? '#ffb02e' : '#ff5470');
+    const perc = p => (Number(p) || 0).toFixed(1).replace('.', ',') + '%';
+    const dd2 = n => String(n).padStart(2, '0');
+    const MESES = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
+
+    /* ---------------- enfeites de Natal ---------------- */
+    function floco(ctx, x, y, r, a) {
+        ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = NEVE; ctx.lineWidth = Math.max(1.2, r / 5); ctx.lineCap = 'round';
+        ctx.translate(x, y);
+        for (let k = 0; k < 6; k++) {
+            ctx.rotate(Math.PI / 3);
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -r);
+            ctx.moveTo(0, -r * .55); ctx.lineTo(-r * .25, -r * .78); ctx.moveTo(0, -r * .55); ctx.lineTo(r * .25, -r * .78);
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+    function pisca(ctx, yBase) {   // fio de luzinhas no topo
+        ctx.save();
+        ctx.strokeStyle = 'rgba(20,40,25,.9)'; ctx.lineWidth = 3;
+        const pts = [];
+        ctx.beginPath();
+        for (let x = -20; x <= W + 20; x += 6) { const y = yBase + Math.abs(Math.sin((x / W) * Math.PI * 3)) * 26; pts.push([x, y]); x === -20 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+        ctx.stroke();
+        const cores = [VERM, OURO, VERDE, '#4fb3ff'];
+        let i = 0;
+        for (let x = 18; x < W; x += 52, i++) {
+            const y = yBase + Math.abs(Math.sin((x / W) * Math.PI * 3)) * 26 + 10, c = cores[i % cores.length];
+            const g = ctx.createRadialGradient(x, y, 0, x, y, 22); g.addColorStop(0, c + 'aa'); g.addColorStop(1, c + '00');
+            ctx.fillStyle = g; ctx.fillRect(x - 22, y - 22, 44, 44);
+            ctx.fillStyle = '#2a3a2e'; ctx.fillRect(x - 3, y - 12, 6, 6);
+            ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y, 6, 9, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(x - 2, y - 3, 2, 3, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+    }
+    function arvore(ctx, cx, topo, alt) {   // pinheiro estilizado (quando o painel não tem troféu)
+        ctx.save();
+        const g = ctx.createRadialGradient(cx, topo + alt * .55, 10, cx, topo + alt * .55, alt * .8); g.addColorStop(0, 'rgba(255,210,74,.28)'); g.addColorStop(1, 'rgba(255,210,74,0)');
+        ctx.fillStyle = g; ctx.fillRect(cx - alt, topo - 20, alt * 2, alt * 1.4);
+        const larg = alt * .78;
+        [[0, .42, .38], [.25, .7, .58], [.5, 1, .8]].forEach(([a, b, l]) => {
+            const gr = ctx.createLinearGradient(0, topo + alt * a, 0, topo + alt * b * .86); gr.addColorStop(0, '#2fd17d'); gr.addColorStop(1, '#0b5a30');
+            ctx.fillStyle = gr; ctx.beginPath();
+            ctx.moveTo(cx, topo + alt * a); ctx.lineTo(cx + larg * l / 2, topo + alt * b * .86); ctx.lineTo(cx - larg * l / 2, topo + alt * b * .86); ctx.closePath(); ctx.fill();
+        });
+        ctx.fillStyle = '#5a3418'; ctx.fillRect(cx - alt * .06, topo + alt * .86, alt * .12, alt * .12);
+        [[-.12, .5, VERM], [.1, .42, OURO], [-.2, .78, OURO], [.18, .72, VERM], [0, .64, '#4fb3ff'], [.05, .25, VERM]].forEach(([dx, dy, c]) => {
+            ctx.fillStyle = c; ctx.beginPath(); ctx.arc(cx + larg * dx, topo + alt * dy, alt * .035, 0, Math.PI * 2); ctx.fill();
+        });
+        texto(ctx, '★', cx, topo - 4, { tam: Math.round(alt * .22), peso: 900, cor: OURO, alinhar: 'center' });
+        ctx.restore();
+    }
+    function neveChao(ctx, H) {
+        ctx.save(); ctx.fillStyle = 'rgba(244,248,255,.92)';
+        ctx.beginPath(); ctx.moveTo(0, H);
+        for (let x = 0; x <= W; x += 10) ctx.lineTo(x, H - 18 - Math.sin(x / 70) * 7 - Math.sin(x / 23) * 3);
+        ctx.lineTo(W, H); ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+
+    // o: { l1, l2, topo, tH, trofeu, pagina, totalPag, dataRef, mes }
+    function moldura(ctx, Wc, H, o) {
+        const topo = o.topo || TOPO, tH = o.tH;
+        const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#050a18'); bg.addColorStop(.55, '#0a0c1f'); bg.addColorStop(1, '#170812');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, Wc, H);
+        [[0, 0, 'rgba(232,38,63,.45)'], [Wc, 0, 'rgba(31,191,106,.36)'], [0, H, 'rgba(31,191,106,.22)'], [Wc, H, 'rgba(232,38,63,.32)'], [Wc / 2, H * .45, 'rgba(255,210,74,.07)']].forEach(([x, y, c]) => {
+            const g = ctx.createRadialGradient(x, y, 0, x, y, Wc * .85); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, Wc, H);
+        });
+        // neve caindo (fora da tabela, do título e do rodapé)
+        let s = 11; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+        const livre = (x, y) => !(y > topo - 20 && y < topo + tH + 20 && x > 30 && x < Wc - 30) && !(y > 40 && y < 300 && x < 790) && !(y > topo + tH + 15 && y < topo + tH + 160 && x > 200 && x < 880);
+        for (let i = 0; i < 140; i++) {
+            const x = rnd() * Wc, y = rnd() * H, r = 1.2 + rnd() * 3.2, a = .35 + rnd() * .6;
+            if (!livre(x, y)) continue;
+            ctx.globalAlpha = a; ctx.fillStyle = NEVE; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        for (let i = 0; i < 16; i++) { const x = rnd() * Wc, y = rnd() * H, r = 9 + rnd() * 14; if (livre(x, y)) floco(ctx, x, y, r, .35 + rnd() * .4); }
+        pisca(ctx, 4);
+
+        if (o.trofeu) {
+            const g = ctx.createRadialGradient(905, 185, 10, 905, 185, 170); g.addColorStop(0, 'rgba(255,210,74,.32)'); g.addColorStop(1, 'rgba(255,210,74,0)');
+            ctx.fillStyle = g; ctx.fillRect(700, 0, 380, 380);
+            ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 10; ctx.drawImage(o.trofeu, 810, 60, 190, 228); ctx.restore();
+        } else arvore(ctx, 905, 70, 230);
+
+        esp(ctx, 4); texto(ctx, '🎄 NATAL DOS CAMPEÕES · REGIONAL CAMPO BOM', 58, 66, { tam: 20, peso: 800, cor: '#f0dca0' }); esp(ctx, 0);
+        titulo(ctx, o.l1 || 'PARCIAL', 56, 168, 104, [[0, '#ffffff'], [.55, '#e6e2ea'], [1, '#8c8594']], 715);
+        titulo(ctx, o.l2 || '', 56, 274, 104, [[0, '#fff6c2'], [.45, OURO], [1, '#c27a0a']], 715);
+
+        // caixa da tabela
+        rr(ctx, 40, topo, Wc - 80, tH, 26); ctx.fillStyle = 'rgba(18,8,16,.86)'; ctx.fill();
+        const gt = ctx.createLinearGradient(40, topo, Wc - 40, topo + tH);
+        gt.addColorStop(0, VERM); gt.addColorStop(.5, OURO); gt.addColorStop(1, VERDE);
+        ctx.strokeStyle = gt; ctx.lineWidth = 3; ctx.stroke();
+
+        // rodapé: data + faixa "NATAL DOS CAMPEÕES · MÊS / ANO"
+        const yRod = topo + tH, ref = o.dataRef || ontem();
+        texto(ctx, `📅 PARCIAL ATÉ ${dd2(ref.getDate())}/${dd2(ref.getMonth() + 1)}${o.totalPag > 1 ? `  ·  PÁG. ${o.pagina}/${o.totalPag}` : ''}`, Wc / 2, yRod + 46, { tam: 24, peso: 800, cor: '#e6dccb', alinhar: 'center' });
+        const p1 = 'NATAL DOS CAMPEÕES  ·  ', p2 = o.mes || `${MESES[ref.getMonth()]} / ${ref.getFullYear()}`;
+        fonte(ctx, 800, 25); esp(ctx, 3);
+        const w1 = ctx.measureText(p1).width, w2 = ctx.measureText(p2).width, wF = w1 + w2 + 64, xF = (Wc - wF) / 2, yF = yRod + 80;
+        rr(ctx, xF, yF, wF, 58, 29); ctx.fillStyle = 'rgba(30,8,18,.9)'; ctx.fill();
+        const gb = ctx.createLinearGradient(xF, 0, xF + wF, 0); gb.addColorStop(0, VERM); gb.addColorStop(.5, OURO); gb.addColorStop(1, VERDE);
+        ctx.strokeStyle = gb; ctx.lineWidth = 3; ctx.stroke();
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffffff'; ctx.fillText(p1, xF + 32, yF + 30); ctx.fillStyle = OURO; ctx.fillText(p2, xF + 32 + w1, yF + 30);
+        esp(ctx, 0);
+        neveChao(ctx, H);
+    }
+    function fundoLinha(ctx, i, y, total) {
+        rr(ctx, 56, y + 4, W - 112, ROW - 8, 10);
+        ctx.fillStyle = total ? 'rgba(255,210,74,.10)' : (i % 2 ? 'rgba(31,191,106,.09)' : 'rgba(232,38,63,.10)'); ctx.fill();
+        if (total) { ctx.strokeStyle = 'rgba(255,210,74,.55)'; ctx.lineWidth = 1.5; ctx.stroke(); return; }
+        ctx.fillStyle = i % 2 ? VERDE : VERM; rr(ctx, 56, y + 6, 5, ROW - 12, 2.5); ctx.fill();
+    }
+    function cabecalho(ctx, colunas, topo) {
+        const y = (topo || TOPO) + 30;
+        colunas.forEach(c => {
+            esp(ctx, 1.5);
+            texto(ctx, c.t, c.x, y, { tam: 20, peso: 800, cor: c.cor || '#ffffff', alinhar: c.esq ? 'left' : 'center' });
+            if (c.s) texto(ctx, c.s, c.x, y + 26, { tam: 15, peso: 700, cor: '#a8a0b4', alinhar: c.esq ? 'left' : 'center' });
+            esp(ctx, 0);
+        });
+    }
+    function ontem() { const h = new Date(); return new Date(h.getFullYear(), h.getMonth(), h.getDate() - 1); }
+
+    function imagemTrofeu() {
+        return new Promise(res => {
+            try {
+                const svg = document.querySelector('#primeiro-lugar .trofeu-lado svg') || document.querySelector('.trofeu-lado svg'); if (!svg) return res(null);
+                const c = svg.cloneNode(true); c.setAttribute('width', '240'); c.setAttribute('height', '288'); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+                const img = new Image(); img.onload = () => res(img); img.onerror = () => res(null);
+                img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c));
+            } catch (e) { res(null); }
+        });
+    }
+
+    /* ---------------- gerador genérico (Gerentes e Vendedores) ----------------
+       def = { nome, l1, l2, colunas: [...], linha(ctx, item, cy, pos), itens: [...] } */
+    function pagina(def, itens, inicio, pag, totalPag, trofeu, mes) {
+        const tH = HEAD + itens.length * ROW + 14, H = TOPO + tH + 190;
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        const ctx = cv.getContext('2d');
+        moldura(ctx, W, H, { l1: def.l1, l2: def.l2, tH, trofeu, pagina: pag, totalPag, mes });
+        cabecalho(ctx, def.colunas);
+        itens.forEach((it, i) => {
+            const y = TOPO + HEAD + i * ROW, cy = y + ROW / 2;
+            fundoLinha(ctx, i, y);
+            texto(ctx, `${inicio + i + 1}º`, 80, cy, { tam: 19, peso: 800, cor: '#a8a0b4' });
+            def.linha(ctx, it, cy);
+        });
+        return new Promise((ok, erro) => { try { cv.toBlob(b => b ? ok(b) : erro(new Error('blob')), 'image/png'); } catch (e) { erro(e); } });
+    }
+    async function gerar(def, mes) {
+        try { await Promise.all(['800 100px Sora', '800 26px Inter', '900 24px Inter', '700 20px Inter'].map(f => document.fonts.load(f))); } catch (e) {}
+        let trofeu = def.semTrofeu ? null : await imagemTrofeu();
+        const total = Math.ceil(def.itens.length / LINHAS_PAG), feito = async t => {
+            const out = []; for (let p = 0; p < total; p++) out.push(await pagina(def, def.itens.slice(p * LINHAS_PAG, (p + 1) * LINHAS_PAG), p * LINHAS_PAG, p + 1, total, t, mes)); return out;
+        };
+        try { return await feito(trofeu); } catch (e) { return await feito(null); }
+    }
+
+    /* ---------------- botão, menu e janela (Gerentes e Vendedores) ---------------- */
+    const CSS = `
+    .pn-wrap{position:fixed;right:24px;bottom:96px;z-index:1000;display:none;flex-direction:column;align-items:flex-end}
+    .pn-wrap.on{display:flex}
+    .pn-btn{display:flex;align-items:center;gap:8px;height:52px;padding:0 20px;border-radius:30px;border:1px solid rgba(255,210,74,.6);cursor:pointer;color:#fff;font:800 .92em Inter,'Segoe UI',sans-serif;letter-spacing:1px;
+      background:linear-gradient(135deg,#e8263f,#8c0f22);box-shadow:0 6px 20px rgba(232,38,63,.45);transition:transform .2s}
+    .pn-btn:hover{transform:scale(1.06)}
+    .pn-menu{display:none;flex-direction:column;gap:6px;margin-bottom:10px;padding:10px;border-radius:16px;background:rgba(18,8,16,.97);border:1px solid rgba(255,210,74,.35);box-shadow:0 14px 40px rgba(0,0,0,.6)}
+    .pn-menu.show{display:flex}
+    .pn-op{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;border:1px solid rgba(255,205,140,.18);background:rgba(255,255,255,.04);color:#fff;font:700 .9em Inter,'Segoe UI',sans-serif;cursor:pointer;text-align:left;white-space:nowrap}
+    .pn-op:hover{background:rgba(255,210,74,.12);border-color:rgba(255,210,74,.5)}
+    #pn-modal{position:fixed;inset:0;z-index:99990;background:rgba(5,3,10,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:16px}
+    #pn-modal.show{display:flex}
+    .pn-caixa{background:rgba(20,9,18,.98);border:1px solid rgba(255,210,74,.3);border-radius:18px;width:100%;max-width:560px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.6);font-family:Inter,'Segoe UI',sans-serif;color:#fff}
+    .pn-topo{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid rgba(255,205,140,.16)}
+    .pn-topo b{color:#ffd24a;letter-spacing:.5px}
+    .pn-topo button{background:none;border:none;color:#c9c0cf;font-size:1.7em;line-height:1;cursor:pointer}
+    .pn-imgs{overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:18px}
+    .pn-imgs img{width:100%;border-radius:12px;display:block;border:1px solid rgba(255,205,140,.16)}
+    .pn-acoes{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+    .pn-dica{color:#a8a0b4;font-size:.8em;text-align:center;padding:0 18px 12px}
+    @media (max-width:850px){.pn-wrap{bottom:180px;right:15px}.pn-btn{height:46px;padding:0 15px}}`;
+    let tipos = [], visivel = () => false, mesTxt = () => '', arquivos = [];
+    const $ = id => document.getElementById(id);
+    const aviso = (m, t) => { try { if (typeof showToast === 'function') return showToast(m, t || 'info', 3500); } catch (e) {} };
+
+    function montarUI() {
+        if ($('pn-wrap')) return;
+        const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+        const w = document.createElement('div'); w.id = 'pn-wrap'; w.className = 'pn-wrap'; w.setAttribute('data-html2canvas-ignore', 'true');
+        w.innerHTML = `<div class="pn-menu" id="pn-menu">${tipos.map((t, i) => `<button type="button" class="pn-op" data-i="${i}"><span>${t.ico}</span> Parcial ${t.nome}</button>`).join('')}</div>
+            <button type="button" class="pn-btn" id="pn-btn" title="Gerar parcial para o grupo">📊 <span>PARCIAL</span></button>`;
+        document.body.appendChild(w);
+        const m = document.createElement('div'); m.id = 'pn-modal'; m.setAttribute('data-html2canvas-ignore', 'true');
+        m.innerHTML = `<div class="pn-caixa"><div class="pn-topo"><b id="pn-tit">Parcial</b><button type="button" id="pn-x" aria-label="Fechar">&times;</button></div>
+            <div class="pn-acoes" style="margin:12px 0 4px;"><button class="pn-op" id="pn-share" type="button"><span>📲</span> Compartilhar (WhatsApp)</button></div>
+            <div class="pn-dica">No computador: clique em <b>Copiar imagem</b> e cole no grupo do WhatsApp com Ctrl+V.</div>
+            <div class="pn-imgs" id="pn-imgs"></div></div>`;
+        document.body.appendChild(m);
+        $('pn-btn').onclick = e => { e.stopPropagation(); $('pn-menu').classList.toggle('show'); };
+        $('pn-menu').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { $('pn-menu').classList.remove('show'); gerarTipo(tipos[+b.dataset.i]); } };
+        document.addEventListener('click', e => { if (!e.target.closest('#pn-wrap')) $('pn-menu').classList.remove('show'); });
+        $('pn-x').onclick = fechar; m.onclick = e => { if (e.target === m) fechar(); };
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') fechar(); });
+        const atualizar = () => { let v = false; try { v = !!visivel(); } catch (e) {} w.classList.toggle('on', v); };
+        atualizar(); setInterval(atualizar, 2000);
+    }
+    function fechar() { const m = $('pn-modal'); if (m) m.classList.remove('show'); }
+
+    async function gerarTipo(t) {
+        let v = false; try { v = !!visivel(); } catch (e) {}
+        if (!v) return;
+        let def; try { def = t.montar(); } catch (e) { def = null; }
+        if (!def || !def.itens || !def.itens.length) return aviso('Ainda não há dados para gerar essa parcial.', 'erro');
+        aviso('Gerando a parcial de ' + t.nome + '...');
+        try { mostrar(t, await gerar(def, mesTxt())); }
+        catch (e) { aviso('Não consegui gerar a imagem. Tente de novo.', 'erro'); }
+    }
+    function botao(txt, fn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'pn-op'; b.textContent = txt; b.onclick = fn; return b; }
+    function mostrar(t, blobs) {
+        arquivos.forEach(a => URL.revokeObjectURL(a.url));
+        const r = ontem(), tag = dd2(r.getDate()) + '-' + dd2(r.getMonth() + 1);
+        arquivos = blobs.map((b, i) => ({ blob: b, url: URL.createObjectURL(b), nome: `parcial-${t.id}-${tag}${blobs.length > 1 ? '-' + (i + 1) : ''}.png` }));
+        $('pn-tit').textContent = 'Parcial · ' + t.nome + (blobs.length > 1 ? ` (${blobs.length} imagens)` : '');
+        const box = $('pn-imgs'); box.innerHTML = '';
+        const podeCopiar = !!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
+        arquivos.forEach(a => {
+            const wrap = document.createElement('div');
+            const img = document.createElement('img'); img.src = a.url; img.alt = 'Parcial ' + t.nome;
+            const ac = document.createElement('div'); ac.className = 'pn-acoes';
+            if (podeCopiar) ac.appendChild(botao('📋 Copiar imagem', async () => {
+                try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': a.blob })]); aviso('Imagem copiada! Abra o grupo no WhatsApp e cole (Ctrl+V).', 'ok'); }
+                catch (e) { aviso('Não deu para copiar. Use o botão Baixar.', 'erro'); }
+            }));
+            ac.appendChild(botao('⬇️ Baixar', () => { const l = document.createElement('a'); l.href = a.url; l.download = a.nome; l.click(); }));
+            wrap.append(img, ac); box.appendChild(wrap);
+        });
+        const files = arquivos.map(a => new File([a.blob], a.nome, { type: 'image/png' }));
+        const bs = $('pn-share');
+        bs.style.display = (navigator.canShare && navigator.canShare({ files })) ? '' : 'none';
+        bs.onclick = async () => { try { await navigator.share({ files, title: 'Parcial ' + t.nome }); } catch (e) {} };
+        $('pn-modal').classList.add('show');
+    }
+
+    window.ParcialNatal = { moldura, fundoLinha, cabecalho, texto, valor, pill, corPerc, perc, W, ROW, HEAD, TOPO };
+
+    /* ---------------- configuração por painel ---------------- */
+    const painel = (window.__HUB && window.__HUB.painel) || '';
+    const admin = () => !!(window.BlackAdmin && BlackAdmin.ativo());
+    const mesDoSub = () => { const t = ($('sb-sub') || {}).innerText || ''; const m = (t.split('•')[1] || '').trim(); return m ? m.replace(/\s+(\d{4})$/, ' / $1') : ''; };
+    const pp = n => (n >= 0 ? '' : '') + Math.abs(n).toFixed(1).replace('.', ',') + ' pp';
+
+    if (painel === 'gerente') {
+        // Gerentes: % de atingimento por filial (aba TROFÉU) — Cartão 105% (1X) / 115% (dobradinha) e CDC 100%
+        const lista = () => (typeof listaCompletaFiliais !== 'undefined' && listaCompletaFiliais) || [];
+        const num = v => { try { return getValorLimpoParaCor(v); } catch (e) { return Number(v) || 0; } };
+        const nomeG = (ctx, f, cy) => {
+            texto(ctx, `FL ${f.numFilial}`, 132, cy, { tam: 24, peso: 900, cor: OURO });
+            texto(ctx, f.gerente || '', 262, cy - 8, { tam: 21, peso: 800, cor: '#fff', maxW: 300 });
+            texto(ctx, f.cidade || '', 262, cy + 13, { tam: 14, peso: 700, cor: '#a8a0b4', maxW: 300 });
+        };
+        const status = (ctx, p, meta, cx, cy) => {
+            if (p >= meta) texto(ctx, 'BATEU ✔', cx, cy, { tam: 20, peso: 900, cor: '#34f5a0', alinhar: 'center' });
+            else texto(ctx, 'falta ' + pp(meta - p), cx, cy, { tam: 19, peso: 800, cor: '#ff8fb8', alinhar: 'center' });
+        };
+        tipos = [
+            { id: 'cartao', ico: '💳', nome: 'Cartão', montar: () => ({
+                l2: 'CARTÃO', itens: lista().map(f => ({ ...f, p: num(f.cartao) })).sort((a, b) => b.p - a.p),
+                colunas: [{ t: 'FILIAL · GERENTE', x: 132, esq: true }, { t: '📈 ATING.', x: 660, cor: OURO }, { t: '✅ 1X', s: 'GATILHO 105%', x: 805, cor: '#34f5a0' }, { t: '🔥 2X', s: 'DOBRA 115%', x: 955, cor: '#ff8fb8' }],
+                linha: (ctx, f, cy) => { nomeG(ctx, f, cy); pill(ctx, perc(f.p), 660, cy, corPerc(f.p, 115)); status(ctx, f.p, 105, 805, cy); status(ctx, f.p, 115, 955, cy); }
+            }) },
+            { id: 'cdc', ico: '💰', nome: 'CDC', montar: () => ({
+                l2: 'CDC', itens: lista().map(f => ({ ...f, p: num(f.cdc) })).sort((a, b) => b.p - a.p),
+                colunas: [{ t: 'FILIAL · GERENTE', x: 132, esq: true }, { t: '📈 ATING.', x: 660, cor: OURO }, { t: '🎯 META', s: '100%', x: 810, cor: '#34f5a0' }, { t: '🧾 FPP', s: 'GATILHO', x: 955, cor: '#ff8fb8' }],
+                linha: (ctx, f, cy) => {
+                    nomeG(ctx, f, cy); pill(ctx, perc(f.p), 660, cy, corPerc(f.p, 100)); status(ctx, f.p, 100, 810, cy);
+                    texto(ctx, f.fppElegivel ? 'OK ✔' : 'NOK ✖', 955, cy, { tam: 20, peso: 900, cor: f.fppElegivel ? '#34f5a0' : '#ff5470', alinhar: 'center' });
+                }
+            }) }
+        ];
+        visivel = () => admin();
+        mesTxt = () => { const m = String(window.MES_TITULO || '').trim(); return m ? m.replace(/\s+(\d{4})$/, ' / $1') : ''; };
+    } else if (painel === 'vendedor') {
+        // Vendedores: cartões ativados x meta e venda CDC x meta, com a projeção
+        const vend = () => (typeof VENDEDORES !== 'undefined' && VENDEDORES) || [];
+        const nomeV = (ctx, x, cy) => {
+            texto(ctx, (x.curto || x.nome || '') + (x.lider ? ' ★' : ''), 132, cy - 8, { tam: 21, peso: 800, cor: '#fff', maxW: 290 });
+            texto(ctx, `FL ${x.filial}${x.cidade ? ' • ' + x.cidade : ''}`, 132, cy + 13, { tam: 14, peso: 700, cor: '#a8a0b4', maxW: 290 });
+        };
+        const cols = (metaSub) => [{ t: 'VENDEDOR', x: 132, esq: true }, { t: '🎯 META', s: metaSub || '', x: 505, cor: '#34f5a0' }, { t: '✅ REALIZADO', x: 650, cor: OURO }, { t: '⏳ FALTA', x: 795, cor: '#ff8fb8' }, { t: '📈 PROJEÇÃO', s: 'DO MÊS', x: 940, cor: '#4fb3ff' }];
+        tipos = [
+            { id: 'cartao', ico: '💳', nome: 'Cartão', montar: () => ({
+                l2: 'CARTÃO', semTrofeu: false,
+                itens: vend().filter(x => x.c && x.c.meta > 0).map(x => {
+                    const proj = (x.c.projAting > 0 ? x.c.projAting : x.c.ativos / x.c.meta) * 100;
+                    return { x, meta: x.c.meta, real: x.c.ativos, proj };
+                }).sort((a, b) => b.proj - a.proj || b.real - a.real),
+                colunas: cols('CARTÕES'),
+                linha: (ctx, r, cy) => {
+                    nomeV(ctx, r.x, cy);
+                    valor(ctx, Math.round(r.meta), false, 505, cy); valor(ctx, r.real, false, 650, cy);
+                    const f = Math.max(0, Math.ceil(r.meta - r.real));
+                    if (f > 0) valor(ctx, f, false, 795, cy, '#ff8fb8'); else texto(ctx, 'BATEU ✔', 795, cy, { tam: 21, peso: 900, cor: '#34f5a0', alinhar: 'center' });
+                    pill(ctx, perc(r.proj), 940, cy, corPerc(r.proj));
+                }
+            }) },
+            { id: 'cdc', ico: '💰', nome: 'CDC', montar: () => ({
+                l2: 'CDC',
+                itens: vend().filter(x => x.cdc && (x.cdc.cota > 0 || x.cdc.meta > 0)).map(x => {
+                    const meta = x.cdc.cota > 0 ? x.cdc.cota : x.cdc.meta;
+                    const proj = (x.cdc.projAting > 0 ? x.cdc.projAting : x.cdc.venda / meta) * 100;
+                    return { x, meta, real: x.cdc.venda, proj };
+                }).sort((a, b) => b.proj - a.proj || b.real - a.real),
+                colunas: cols('VENDA CDC'),
+                linha: (ctx, r, cy) => {
+                    nomeV(ctx, r.x, cy);
+                    valor(ctx, r.meta, true, 505, cy, '#fff', 22); valor(ctx, r.real, true, 650, cy, '#fff', 22);
+                    const f = Math.max(0, r.meta - r.real);
+                    if (f > 0.5) valor(ctx, f, true, 795, cy, '#ff8fb8', 22); else texto(ctx, 'BATEU ✔', 795, cy, { tam: 21, peso: 900, cor: '#34f5a0', alinhar: 'center' });
+                    pill(ctx, perc(r.proj), 940, cy, corPerc(r.proj));
+                }
+            }) }
+        ];
+        visivel = () => { try { return adminVend(); } catch (e) { return admin(); } };
+        mesTxt = mesDoSub;
+    }
+    if (tipos.length) {
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montarUI); else montarUI();
+    }
+})();
+</script>
 <script type="text/plain" id="parte-apb-css">
 
 #apb { --gold:#ffd24a; }
@@ -11442,7 +11998,8 @@ carregarDados();
         aberta = false;
         timers.forEach(clearTimeout); timers = [];
         try { confetti.reset(); } catch (e) {}
-        try { audioOuro.pause(); } catch (e) {}
+        clearInterval(fadeSenna); fadeSenna = null;
+        try { audioOuro.pause(); audioOuro.currentTime = 0; audioOuro.volume = 1; } catch (e) {}
         raiz.className = '';
         $('apb-palco').innerHTML = '';
         $('apb-blackout').classList.remove('on');
@@ -11554,6 +12111,7 @@ carregarDados();
 
     function executar(e) {
         const raizEl = raiz;
+        if (e.t !== 'fim') pararSenna();   // mudou de categoria/etapa: a música do campeão anterior para
         raizEl.classList.remove('ouro', 'tensao');
         if (e.r != null) montarRodada(e.r);
         if (e.t === 'rodada') {
@@ -11700,7 +12258,21 @@ carregarDados();
         const g = c.createGain(); g.gain.setValueAtTime(0.07, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.45);
         src.connect(f); f.connect(g); g.connect(c.destination); src.start(t0);
     }
+    // para o senna.mp3 com um fade curto (não corta seco)
+    let fadeSenna = null;
+    function pararSenna() {
+        clearInterval(fadeSenna); fadeSenna = null;
+        if (!audioOuro || audioOuro.paused) return;
+        fadeSenna = setInterval(() => {
+            try {
+                const v = audioOuro.volume - 0.1;
+                if (v <= 0.05) { clearInterval(fadeSenna); fadeSenna = null; audioOuro.pause(); audioOuro.currentTime = 0; audioOuro.volume = 1; }
+                else audioOuro.volume = v;
+            } catch (e) { clearInterval(fadeSenna); fadeSenna = null; }
+        }, 50);
+    }
     function senna() {
+        clearInterval(fadeSenna); fadeSenna = null;
         try {
             audioOuro.pause(); audioOuro.currentTime = 0; audioOuro.volume = 1;
             const p = audioOuro.play();
