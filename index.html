@@ -219,6 +219,17 @@ button{font:inherit;color:inherit}
 .dt-limpar{padding:13px 14px;border-radius:14px;border:1px solid rgba(255,84,112,.4);background:rgba(255,84,112,.08);color:#ff8095;font-weight:800;cursor:pointer}
 .dt-aviso{margin-top:10px;font-size:.78em;color:#ffcf6e;text-align:center}
 .dt-card .btn-link{display:block;margin:10px auto 0}
+.dt-lbl small{font-weight:600;letter-spacing:0;color:var(--mut2);text-transform:none}
+.dt-quadro-wrap{margin-top:10px;display:flex;justify-content:center}
+.dt-quadro{position:relative;width:100%;max-width:440px;overflow:hidden;border-radius:12px;background:#0b0e1c;border:2px solid #ffd24a;box-shadow:0 0 24px -6px rgba(255,210,74,.6);cursor:grab;touch-action:none;user-select:none}
+.dt-quadro.q{max-width:260px}
+.dt-quadro.arrastando{cursor:grabbing}
+.dt-quadro img{position:absolute;max-width:none;pointer-events:none;user-select:none}
+.dt-quadro .dt-vazio{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:.85em;text-align:center;padding:10px}
+.dt-quadro::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(255,255,255,.12),rgba(255,255,255,.12)) 33.33% 0/1px 100% no-repeat,linear-gradient(rgba(255,255,255,.12),rgba(255,255,255,.12)) 66.66% 0/1px 100% no-repeat,linear-gradient(rgba(255,255,255,.12),rgba(255,255,255,.12)) 0 33.33%/100% 1px no-repeat,linear-gradient(rgba(255,255,255,.12),rgba(255,255,255,.12)) 0 66.66%/100% 1px no-repeat}
+.dt-zoom{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:.85em;color:var(--mut2)}
+.dt-zoom input{flex:1;accent-color:#ffd24a}
+.dt-zoom button{padding:6px 12px;border-radius:20px;border:1px solid rgba(255,210,74,.45);background:rgba(255,210,74,.1);color:#ffd24a;font-weight:800;font-size:.85em;cursor:pointer;white-space:nowrap}
 .hb-admin-menu button.hb-dest{border-color:rgba(255,210,74,.45);background:rgba(255,210,74,.1);color:#ffd24a;margin-bottom:6px}
 .hb-admin-menu button{padding:9px;border-radius:10px;border:1px solid rgba(255,84,112,.4);background:rgba(255,84,112,.1);color:#ff8095;font-weight:800;cursor:pointer}
 #hub.apresentando #hubbar{display:none}
@@ -555,8 +566,10 @@ html,body{background:#03050d}
     <span class="dt-lbl">QUEM FOI O DESTAQUE?</span>
     <input class="dt-busca" id="dt-busca" type="search" placeholder="Digite o nome ou a filial..." autocomplete="off">
     <div class="dt-lista" id="dt-lista"><div class="dt-msg">Carregando a lista...</div></div>
-    <span class="dt-lbl">FOTO</span>
+    <span class="dt-lbl">FOTO <small>· já vem ajustada no formato do card — arraste para enquadrar e use o zoom se quiser</small></span>
     <div class="dt-prev" id="dt-prev"></div>
+    <div class="dt-quadro-wrap"><div class="dt-quadro" id="dt-quadro"><img id="dt-quadro-img" alt="" draggable="false"><div class="dt-vazio" id="dt-quadro-vazio">Selecione a pessoa ou anexe uma foto</div></div></div>
+    <div class="dt-zoom"><span>🔍</span><input type="range" id="dt-zoom" min="1" max="3" step="0.01" value="1" aria-label="Zoom da foto"><button type="button" id="dt-auto">✨ Ajuste automático</button></div>
     <div class="dt-foto-bts">
       <label>📎 Anexar outra foto<input type="file" id="dt-arquivo" accept="image/*" hidden></label>
       <button type="button" id="dt-foto-cad">↩️ Usar a foto do cadastro</button>
@@ -1303,14 +1316,15 @@ async function carregarDestaques() {
 carregarDestaques();
 
 const DT_CFG = {
-    gerente:  { lista: 'listaCompletaFiliais',  vazio: 'Filial Global',
+    gerente:  { lista: 'listaCompletaFiliais',  vazio: 'Filial Global', saida: [960, 480],
                 ler: 'listaCompletaFiliais.map(x=>({nome:String(x.gerente||"").trim(),nf:x.numFilial,cidade:String(x.cidade||"").trim(),foto:x.foto||""}))' },
-    senior:   { lista: 'listaCompletaSeniores', vazio: 'Sênior Destaque',
+    senior:   { lista: 'listaCompletaSeniores', vazio: 'Sênior Destaque', saida: [640, 640],
                 ler: 'listaCompletaSeniores.map(x=>({nome:String(x.senior||x.seniorCompleto||"").trim(),nf:x.numFilial,cidade:String(x.cidade||"").trim(),foto:x.foto||""}))' },
-    vendedor: { lista: 'VENDEDORES',            vazio: 'Vendedor Destaque',
+    vendedor: { lista: 'VENDEDORES',            vazio: 'Vendedor Destaque', saida: [640, 640],
                 ler: 'VENDEDORES.map(x=>({nome:String(x.nome||"").trim(),nf:x.filial,cidade:String(x.cidade||"").trim(),foto:x.foto||""}))' }
 };
-const dt = { painel: 'gerente', listas: {}, sel: null, foto: '', fotoCad: '', carregando: {}, frameAux: {} };
+const dt = { painel: 'gerente', listas: {}, sel: null, foto: '', fotoCad: '', carregando: {}, frameAux: {},
+             ed: { img: null, src: '', local: false, z: 1, px: 0, py: 0, W: 960, H: 480, token: 0 } };
 const escDt = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fotoOk = f => /^(data:image\/|https:\/\/)/.test(String(f || ''));
 function filialTxt(c) { const cid = String(c.cidade || '').toUpperCase(); return 'FL ' + c.nf + (cid ? ' - ' + cid : ''); }
@@ -1329,6 +1343,7 @@ function fecharDestaques() {
 }
 function trocarAbaDest(p) {
     dt.painel = p; dt.sel = null; dt.foto = ''; dt.fotoCad = '';
+    prepararQuadro(); limparEditor();
     document.querySelectorAll('.dt-tab').forEach(b => b.classList.toggle('ativo', b.dataset.p === p));
     $('dt-busca').value = ''; $('dt-erro').textContent = '';
     pintarAtualDest(); pintarPrevDest(); pintarListaDest();
@@ -1343,9 +1358,9 @@ function pintarAtualDest() {
 function pintarPrevDest() {
     const c = dt.sel;
     $('dt-prev').innerHTML = c
-        ? `${fotoOk(dt.foto) ? `<img src="${escDt(dt.foto)}" alt="">` : '<span class="dt-sem">👤</span>'}<span><b>${escDt(c.nome || filialTxt(c))}</b><small>${escDt(filialTxt(c))}</small><small>${dt.foto ? (dt.foto === dt.fotoCad ? 'Foto do cadastro' : 'Foto anexada') : 'Sem foto — anexe uma'}</small></span>`
-        : `<span class="dt-sem">👤</span><span><small>Selecione a pessoa na lista acima.</small></span>`;
-    $('dt-foto-cad').style.display = c && dt.fotoCad && dt.foto !== dt.fotoCad ? '' : 'none';
+        ? `<span><b>${escDt(c.nome || filialTxt(c))}</b><small>${escDt(filialTxt(c))}</small><small>${dt.ed.src ? (dt.ed.local ? '📎 Foto anexada' : '🗂️ Foto do cadastro') : 'Sem foto no cadastro — anexe uma'}</small></span>`
+        : `<span><small>Selecione a pessoa na lista acima.</small></span>`;
+    $('dt-foto-cad').style.display = c && dt.fotoCad && dt.ed.local ? '' : 'none';
     $('dt-salvar').disabled = !c;
 }
 function pintarListaDest() {
@@ -1419,6 +1434,122 @@ function reduzirFoto(arquivo) {
         leitor.readAsDataURL(arquivo);
     });
 }
+/* ---------- 📐 Enquadramento da foto (formato exato do card de cada painel) ---------- */
+function prepararQuadro() {
+    const [W, H] = DT_CFG[dt.painel].saida;
+    dt.ed.W = W; dt.ed.H = H;
+    const q = $('dt-quadro'); q.style.aspectRatio = W + ' / ' + H; q.classList.toggle('q', W === H);
+}
+function limparEditor() {
+    dt.ed.img = null; dt.ed.src = ''; dt.ed.local = false; dt.ed.token++;
+    $('dt-quadro-img').removeAttribute('src'); $('dt-quadro-img').style.display = 'none';
+    $('dt-quadro-vazio').style.display = ''; $('dt-zoom').value = 1;
+}
+function carregarNoEditor(src, local) {
+    const tk = ++dt.ed.token;
+    return new Promise(ok => {
+        if (!src) { limparEditor(); return ok(false); }
+        const img = new Image();
+        if (!/^(data:|blob:)/.test(src)) img.crossOrigin = 'anonymous';
+        img.onload = () => {
+            if (tk !== dt.ed.token) return ok(false);
+            dt.ed.img = img; dt.ed.src = src; dt.ed.local = !!local;
+            const el = $('dt-quadro-img'); el.src = src; el.style.display = '';
+            $('dt-quadro-vazio').style.display = 'none';
+            enquadrarAuto().then(() => ok(true));
+        };
+        img.onerror = () => {
+            if (tk !== dt.ed.token) return ok(false);
+            if (img.crossOrigin) {   // alguns links de foto não deixam recortar: abre sem recorte
+                const i2 = new Image();
+                i2.onload = () => { if (tk !== dt.ed.token) return ok(false); dt.ed.img = i2; dt.ed.src = src; dt.ed.local = !!local; dt.ed.semRecorte = true; const el = $('dt-quadro-img'); el.src = src; el.style.display = ''; $('dt-quadro-vazio').style.display = 'none'; enquadrarAuto().then(() => ok(true)); };
+                i2.onerror = () => { limparEditor(); ok(false); };
+                i2.src = src;
+            } else { limparEditor(); ok(false); }
+        };
+        dt.ed.semRecorte = false;
+        img.src = src;
+    });
+}
+function escalaBase() { const e = dt.ed, i = e.img; return Math.max(e.W / i.naturalWidth, e.H / i.naturalHeight); }
+function limitarEditor() {
+    const e = dt.ed, s = escalaBase() * e.z, dw = e.img.naturalWidth * s, dh = e.img.naturalHeight * s;
+    e.px = Math.min(0, Math.max(e.W - dw, e.px));
+    e.py = Math.min(0, Math.max(e.H - dh, e.py));
+}
+function desenharEditor() {
+    const e = dt.ed; if (!e.img) return;
+    limitarEditor();
+    const s = escalaBase() * e.z, el = $('dt-quadro-img');
+    el.style.width = (e.img.naturalWidth * s / e.W * 100) + '%';
+    el.style.height = (e.img.naturalHeight * s / e.H * 100) + '%';
+    el.style.left = (e.px / e.W * 100) + '%';
+    el.style.top = (e.py / e.H * 100) + '%';
+    $('dt-zoom').value = e.z;
+}
+// Automático: cabe no formato do card, centralizado na largura e com o rosto no terço de cima.
+// Se o navegador tiver detector de rosto, centraliza no rosto.
+async function enquadrarAuto() {
+    const e = dt.ed; if (!e.img) return;
+    e.z = 1;
+    const s = escalaBase(), dw = e.img.naturalWidth * s, dh = e.img.naturalHeight * s;
+    e.px = (e.W - dw) / 2;
+    e.py = dh > e.H ? -(dh - e.H) * 0.12 : (e.H - dh) / 2;
+    try {
+        if ('FaceDetector' in window) {
+            const rostos = await new window.FaceDetector({ fastMode: true, maxDetectedFaces: 5 }).detect(e.img);
+            if (rostos && rostos.length) {
+                let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+                rostos.forEach(r => { const b = r.boundingBox; x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height); });
+                e.px = e.W / 2 - ((x0 + x1) / 2) * s;
+                e.py = e.H * 0.42 - ((y0 + y1) / 2) * s;
+            }
+        }
+    } catch (er) {}
+    desenharEditor();
+}
+function zoomEditor(z) {
+    const e = dt.ed; if (!e.img) return;
+    const s0 = escalaBase() * e.z, cx = (e.W / 2 - e.px) / s0, cy = (e.H / 2 - e.py) / s0;
+    e.z = Math.max(1, Math.min(3, z));
+    const s1 = escalaBase() * e.z;
+    e.px = e.W / 2 - cx * s1; e.py = e.H / 2 - cy * s1;
+    desenharEditor();
+}
+// Gera a foto final já recortada no formato do card (JPEG leve para o Apps Script)
+function fotoEnquadrada() {
+    const e = dt.ed; if (!e.img) return '';
+    const cv = document.createElement('canvas'); cv.width = e.W; cv.height = e.H;
+    const cx = cv.getContext('2d'); cx.fillStyle = '#0b0e1c'; cx.fillRect(0, 0, e.W, e.H);
+    const s = escalaBase() * e.z;
+    cx.drawImage(e.img, e.px, e.py, e.img.naturalWidth * s, e.img.naturalHeight * s);
+    let q = .88, url = cv.toDataURL('image/jpeg', q);   // lança erro se a foto não deixar recortar
+    while (url.length > 110000 && q > .45) { q -= .08; url = cv.toDataURL('image/jpeg', q); }
+    if (url.length > 110000) {
+        const c2 = document.createElement('canvas'); c2.width = Math.round(e.W * .7); c2.height = Math.round(e.H * .7);
+        c2.getContext('2d').drawImage(cv, 0, 0, c2.width, c2.height); url = c2.toDataURL('image/jpeg', .7);
+    }
+    return url;
+}
+(function () {
+    const q = $('dt-quadro'); let arr = null;
+    q.addEventListener('pointerdown', ev => {
+        if (!dt.ed.img) return;
+        arr = { x: ev.clientX, y: ev.clientY, px: dt.ed.px, py: dt.ed.py };
+        q.setPointerCapture(ev.pointerId); q.classList.add('arrastando');
+    });
+    q.addEventListener('pointermove', ev => {
+        if (!arr) return;
+        const k = dt.ed.W / q.clientWidth;
+        dt.ed.px = arr.px + (ev.clientX - arr.x) * k; dt.ed.py = arr.py + (ev.clientY - arr.y) * k;
+        desenharEditor();
+    });
+    const fim = () => { arr = null; q.classList.remove('arrastando'); };
+    q.addEventListener('pointerup', fim); q.addEventListener('pointercancel', fim);
+    q.addEventListener('wheel', ev => { if (!dt.ed.img) return; ev.preventDefault(); zoomEditor(dt.ed.z * (ev.deltaY < 0 ? 1.06 : 1 / 1.06)); }, { passive: false });
+    $('dt-zoom').addEventListener('input', ev => zoomEditor(+ev.target.value));
+    $('dt-auto').addEventListener('click', () => enquadrarAuto());
+})();
 async function postDestaque(params) {
     if (!URL_DESTAQUES) throw new Error('Falta colar a URL do Apps Script dos destaques (URL_DESTAQUES).');
     const r = await fetch(URL_DESTAQUES, { method: 'POST', body: new URLSearchParams(Object.assign({ token: HubAdmin.token(), email: HubAdmin.email() }, params)) });
@@ -1431,7 +1562,12 @@ async function salvarDestaque() {
     const c = dt.sel; if (!c) return;
     const b = $('dt-salvar'); b.disabled = true; b.textContent = 'SALVANDO...'; $('dt-erro').textContent = '';
     try {
-        await postDestaque({ action: 'destaque_salvar', painel: dt.painel, nome: c.nome || '', filial: filialTxt(c), foto: fotoOk(dt.foto) ? dt.foto : '' });
+        let foto = '';
+        if (dt.ed.img) {
+            try { foto = fotoEnquadrada(); }
+            catch (er) { foto = fotoOk(dt.ed.src) && !/^blob:/.test(dt.ed.src) ? dt.ed.src : ''; toast('Essa foto do cadastro não deixa recortar — salvei sem o ajuste. Se ficar cortada, anexe a foto pelo 📎.', 6000); }
+        }
+        await postDestaque({ action: 'destaque_salvar', painel: dt.painel, nome: c.nome || '', filial: filialTxt(c), foto });
         pintarAtualDest();
         toast('✅ Destaque salvo! Já aparece no painel para todos.', 4000);
     } catch (e) { $('dt-erro').textContent = e.message || 'Erro ao salvar.'; }
@@ -1454,16 +1590,19 @@ $('dt-lista').addEventListener('click', e => {
     const c = (dt.listas[dt.painel] || [])[+b.dataset.i]; if (!c) return;
     dt.sel = c; dt.fotoCad = fotoOk(c.foto) ? c.foto : ''; dt.foto = dt.fotoCad;
     pintarPrevDest(); pintarListaDest();
+    carregarNoEditor(dt.fotoCad, false).then(pintarPrevDest);
 });
 $('dt-arquivo').addEventListener('change', async e => {
     const arq = e.target.files && e.target.files[0]; e.target.value = '';
     if (!arq) return;
     if (!dt.sel) { $('dt-erro').textContent = 'Primeiro selecione a pessoa na lista.'; return; }
     $('dt-erro').textContent = '';
-    try { dt.foto = await reduzirFoto(arq); pintarPrevDest(); }
-    catch (er) { $('dt-erro').textContent = 'Não consegui usar essa imagem. Tente uma foto JPG ou PNG.'; }
+    if (!/^image\//.test(arq.type || 'image/')) { $('dt-erro').textContent = 'Escolha um arquivo de imagem (JPG ou PNG).'; return; }
+    const ok = await carregarNoEditor(URL.createObjectURL(arq), true);
+    if (!ok) $('dt-erro').textContent = 'Não consegui abrir essa imagem. Tente uma foto JPG ou PNG.';
+    pintarPrevDest();
 });
-$('dt-foto-cad').addEventListener('click', () => { dt.foto = dt.fotoCad; pintarPrevDest(); });
+$('dt-foto-cad').addEventListener('click', () => { dt.foto = dt.fotoCad; carregarNoEditor(dt.fotoCad, false).then(pintarPrevDest); });
 $('dt-salvar').addEventListener('click', salvarDestaque);
 $('dt-limpar').addEventListener('click', limparDestaque);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('dt-modal').classList.contains('show')) fecharDestaques(); });
