@@ -2957,7 +2957,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
         <div id="tela-selecao-pmt" class="tela-selecao" style="display:block;">
             <div class="placeholder-compacto">
                 <strong>📅 PMT PREMIADA — <span id="pmt-mes-label"></span></strong><br>
-                Cada dia com <b>100% de Vendas</b> + <b>100% de Serviços</b> é uma PMT e vale <b>+3% de salário</b>.<br> O bônus só é liberado a partir da <b>10ª PMT entregue</b> no mês. Contam os <b>dias úteis e sábados</b> (domingos e feriados mínimo de 1,5% da Cota Mês Objetiva). Selecione a filial.
+                Cada dia com <b>100% de Vendas</b> + <b>100% de Serviços</b> é uma PMT e vale <b>+3% de salário</b>.<br> O bônus só é liberado a partir da <b>10ª PMT entregue</b> no mês. Vale de <b>01 a 24/12</b> e contam <b>todos os dias</b>, inclusive domingos e feriados — nesses dias a meta é <b>1,5% da cota do mês</b> (vendas e serviços). Selecione a filial.
             </div>
             <div class="secao-lista-wrapper">
                 <input type="text" id="busca-pmt" class="busca-ranking" placeholder="🔍 Pesquisar filial ou cidade..." onkeyup="filtrarSelecao('pmt')">
@@ -3326,9 +3326,9 @@ setTimeout(aplicarTravaAbas, 0); // roda depois que o script inteiro carregou
 });
 
 /* =========================================================
-   POLÍTICA SALARIAL GERENTE — NOVEMBRO/2026
+   POLÍTICA SALARIAL GERENTE — DEZEMBRO/2026
    ========================================================= */
-const POLITICA_LABEL = 'POLÍTICA NOVEMBRO/2026';
+const POLITICA_LABEL = 'POLÍTICA DEZEMBRO/2026';
 
 // Porte da loja: todas as lojas da regional entram como P.
 const PORTE_FILIAIS = {};
@@ -4508,9 +4508,13 @@ function preencherPodio(p, f, c, t) {
    A = Filial | B = Data | C = % Vendas do dia | D = % Serviços do dia
    ========================================================= */
 const PMT_ANO = 2026;
-const PMT_MES = 11;                  // 1 = Janeiro ... 11 = Novembro
-const PMT_INCLUIR_DOMINGOS = false;  // Nov/26: só dias úteis + sábados (domingos não entram no calendário)
-const PMT_FERIADOS = ['2026-11-02'];  // feriados fora do calendário (AAAA-MM-DD) — 02/11 Finados
+const PMT_MES = 12;                  // 1 = Janeiro ... 12 = Dezembro
+const PMT_DIA_INICIO = 1;            // Dez/26: desafio vale de 01 a 24/12
+const PMT_DIA_FIM = 24;
+const PMT_INCLUIR_DOMINGOS = true;   // Dez/26: domingos contam, com meta especial (abaixo)
+const PMT_FERIADOS = [];             // feriados dentro do período (AAAA-MM-DD): contam, com meta especial
+const PMT_META_ESPECIAL_PERC = 1.5;  // domingos e feriados: meta do dia = 1,5% da meta do MÊS (vendas e serviços)
+let metaMesPmt = {};                 // { filial: { venda, serv } } — metas do mês (aba SERVICO: M_VENDA e M_SERV)
 const PMT_BONUS_DIA = 3;             // % de salário por dia premiado
 const PMT_MINIMO = 10;               // PMTs mínimas no mês para habilitar o bônus
 let mapaPMT = {}, filialPmtAberta = null;
@@ -4543,15 +4547,31 @@ function lerAbaPMT(linhas) {
     if (!Array.isArray(linhas)) return mp;
     linhas.forEach(l => {
         if (!l || l.length < 3) return;
-        const nf = limparChave(l[0]); const d = pmtParseData(l[1]);
+        const nf = limparChave(l[0]); let d = pmtParseData(l[1]);
+        const num = v => { const t = (v == null ? '' : v).toString().trim(); if (!t || /null|-/i.test(t) && !/\d/.test(t)) return null; return extrairNumero(t); };
+        // Formato completo do export do Looker (15 colunas):
+        // [FILIAL, DIA SEM, DIA, REGIONAL, MIN 10 DIAS, % PMT 1P, COTA 1P, REAL 1P, % ATING VENDA1P,
+        //  % PMT PULA 10, COTA PULA 10, REAL PULA 10, % ATING PULA10, META BATIDA, TOTAL META BATIDA]
+        if (!d && l.length >= 13) {
+            d = pmtParseData(l[2]);
+            if (!nf || !d) return;
+            let v = num(l[8]), sv = num(l[12]);
+            const rv = num(l[7]), rs = num(l[11]);
+            const semNada = !v && !sv && !rv && !rs;
+            (mp[nf] = mp[nf] || {})[chaveData(d)] = { vendas: semNada ? null : v, servicos: semNada ? null : sv,
+                metaVendas: num(l[6]), metaServicos: num(l[10]), realVendas: semNada ? null : rv, realServicos: semNada ? null : rs };
+            return;
+        }
         if (!nf || !d) return;
         if (l.length >= 6) {
-            // Formato novo (aba PMT exportada do Looker, enviada pelo Apps Script):
-            // [FILIAL, DIA, COTA 1P, % ATING VENDA 1P, COTA PULA 10, % ATING PULA 10]
-            const num = v => { const t = (v == null ? '' : v).toString().trim(); if (!t || /null|-/i.test(t) && !/\d/.test(t)) return null; return extrairNumero(t); };
+            // Formato enviado pelo Apps Script:
+            // [FILIAL, DIA, COTA 1P, % ATING VENDA 1P, COTA PULA 10, % ATING PULA 10, (opcional) REAL 1P, (opcional) REAL PULA 10]
             let v = num(l[3]), sv = num(l[5]);
-            if (!v && !sv) { v = null; sv = null; }      // 0 e 0 = dia ainda sem resultado lançado
-            (mp[nf] = mp[nf] || {})[chaveData(d)] = { vendas: v, servicos: sv, metaVendas: num(l[2]), metaServicos: num(l[4]) };
+            const cv = num(l[2]), cs = num(l[4]);
+            let rv = l.length >= 8 ? num(l[6]) : (cv > 0 && v != null ? cv * v / 100 : null);
+            let rs = l.length >= 8 ? num(l[7]) : (cs > 0 && sv != null ? cs * sv / 100 : null);
+            if (!v && !sv && !rv && !rs) { v = null; sv = null; rv = null; rs = null; }   // tudo 0 = dia ainda sem resultado lançado
+            (mp[nf] = mp[nf] || {})[chaveData(d)] = { vendas: v, servicos: sv, metaVendas: cv, metaServicos: cs, realVendas: rv, realServicos: rs };
             return;
         }
         (mp[nf] = mp[nf] || {})[chaveData(d)] = { vendas: pmtParsePerc(l[2]), servicos: pmtParsePerc(l[3]) };
@@ -4559,28 +4579,48 @@ function lerAbaPMT(linhas) {
     return mp;
 }
 function diasDoMesPmt() {
-    const dias = [], ultimo = new Date(PMT_ANO, PMT_MES, 0).getDate();
-    for (let i = 1; i <= ultimo; i++) {
+    const dias = [], ultimo = Math.min(PMT_DIA_FIM, new Date(PMT_ANO, PMT_MES, 0).getDate());
+    for (let i = PMT_DIA_INICIO; i <= ultimo; i++) {
         const d = new Date(PMT_ANO, PMT_MES - 1, i);
         if (!PMT_INCLUIR_DOMINGOS && d.getDay() === 0) continue;
-        if (PMT_FERIADOS.includes(chaveData(d))) continue;
         dias.push(d);
     }
     return dias;
 }
+// Domingo ou feriado: meta do dia = 1,5% da meta do mês
+function pmtDiaEspecial(d) { return d.getDay() === 0 || PMT_FERIADOS.includes(chaveData(d)); }
+// Meta do mês (vendas / serviços). Se a aba SERVICO não trouxer, estima pela soma das cotas diárias.
+function pmtMetaMes(nf, dados) {
+    const m = metaMesPmt[nf] || {};
+    let venda = m.venda > 0 ? m.venda : 0, serv = m.serv > 0 ? m.serv : 0;
+    if (!venda || !serv) {
+        let sv = 0, ss = 0;
+        Object.values(dados || {}).forEach(r => { sv += r.metaVendas > 0 ? r.metaVendas : 0; ss += r.metaServicos > 0 ? r.metaServicos : 0; });
+        if (!venda) venda = sv; if (!serv) serv = ss;
+    }
+    return { venda, serv };
+}
 function resumoPmt(nf) {
     const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
     const dados = mapaPMT[nf] || {};
+    const metaMes = pmtMetaMes(nf, dados);
     let premiados = 0, perdidos = 0, restantes = 0;
     const linhas = diasDoMesPmt().map(d => {
-        const k = chaveData(d), r = dados[k] || {};
+        const k = chaveData(d);
+        let r = dados[k] || {};
+        const especial = pmtDiaEspecial(d);
+        if (especial) {
+            const mV = metaMes.venda * PMT_META_ESPECIAL_PERC / 100, mS = metaMes.serv * PMT_META_ESPECIAL_PERC / 100;
+            const pct = (real, meta) => (real != null && meta > 0) ? Math.round(real / meta * 10000) / 100 : null;
+            r = Object.assign({}, r, { metaVendas: mV, metaServicos: mS, vendas: pct(r.realVendas, mV), servicos: pct(r.realServicos, mS) });
+        }
         const temDado = r.vendas != null && r.servicos != null;
         const okV = r.vendas != null && r.vendas >= 100, okS = r.servicos != null && r.servicos >= 100;
         let status = 'esp';
         if (temDado) status = (okV && okS) ? 'ok' : 'nok';
         else if (d < hoje) status = 'nok';
         if (status === 'ok') premiados++; else if (status === 'nok') perdidos++; else restantes++;
-        return { d, k, r, okV, okS, status, hoje: d.getTime() === hoje.getTime(), passado: d < hoje, temDado };
+        return { d, k, r, okV, okS, status, especial, hoje: d.getTime() === hoje.getTime(), passado: d < hoje, temDado };
     });
     return { linhas, premiados, perdidos, restantes, total: linhas.length };
 }
@@ -4680,7 +4720,7 @@ function abrirDetalhePmt(nf, rolar = true) {
         else st = `<span class="pmt-status esp">${x.hoje ? '⏳ Em andamento' : '🕒 Aguardando'}</span>`;
         const cls = ['pmt-' + x.status, x.hoje ? 'pmt-hoje' : '', x.d.getDay() === 6 || x.d.getDay() === 0 ? 'pmt-fds' : ''].join(' ');
         return `<tr class="${cls}">
-            <td><small>${PMT_DIAS_SEMANA[x.d.getDay()]}</small>${pad2(x.d.getDate())}/${pad2(x.d.getMonth() + 1)}</td>
+            <td><small>${PMT_DIAS_SEMANA[x.d.getDay()]}</small>${pad2(x.d.getDate())}/${pad2(x.d.getMonth() + 1)}${x.especial ? `<small style="display:block;color:var(--gold);">meta ${String(PMT_META_ESPECIAL_PERC).replace('.', ',')}% do mês</small>` : ''}</td>
             ${pmtMetaCelula(x.r.metaVendas)}
             ${pmtCelula(x.r.vendas, x.okV)}
             ${pmtMetaCelula(x.r.metaServicos)}
@@ -4744,6 +4784,8 @@ function renderizarTela(js) {
         return s.includes('%') ? n / 100 : n;
     };
     mapaPMT = lerAbaPMT(js.pmt);
+    metaMesPmt = {};
+    if (js.servico) js.servico.forEach(l => { if (l && l.length > 6) { let n = limparChave(l[0]); if (n) metaMesPmt[n] = { venda: extrairNumero(l[3]), serv: extrairNumero(l[6]) }; } });
     if (js.crescimento) js.crescimento.forEach(l => { if (l && l.length > 4) { let n = limparChave(l[0]); if (n) { if (l.length > 6) mCD[n] = extrairNumero(l[6]); let fv = fracaoPlanilha(l[4]); if (fv !== null) mVd[n] = fv; } } });
     if (js.venda_remota) js.venda_remota.forEach(l => { if (l && l.length > 0) { let n = limparChave(l[0]); if (n) { if (l.length > 5) mR[n] = l[5]; if (l.length > 12) m3[n] = l[12]; } } });
     if (js.consorcio) js.consorcio.forEach(l => { if (l && l.length > 1) { let n = limparChave(l[0]); if (n) mC[n] = l[1]; } });
@@ -6308,9 +6350,9 @@ setTimeout(atualizarBannerSuspense, 0);
                 <div class="pz-head"><span class="pz-ico">💳</span><div><h4>CARTÃO LUIZA <span class="pz-tag">NOVO</span></h4><small>Cartões ativos no mês · fecha no último dia</small></div></div>
                 <div class="pz-escada">
                     <div style="--h:40%"><small>FEZ</small><b>8</b><span>cartões</span><i>R$ 150</i></div>
-                    <div style="--h:60%"><small>FEZ</small><b>15</b><span>cartões</span><i>R$ 250</i></div>
-                    <div style="--h:80%"><small>FEZ</small><b>20</b><span>cartões</span><i>R$ 300</i></div>
-                    <div style="--h:100%"><small>FEZ</small><b>25</b><span>cartões</span><i>R$ 350</i></div>
+                    <div style="--h:60%"><small>FEZ</small><b>12</b><span>cartões</span><i>R$ 250</i></div>
+                    <div style="--h:80%"><small>FEZ</small><b>16</b><span>cartões</span><i>R$ 300</i></div>
+                    <div style="--h:100%"><small>FEZ</small><b>20</b><span>cartões</span><i>R$ 350</i></div>
                 </div>
                 <div class="pz-pg">🎫 Pagamento no <b>Ticket</b></div>
             </div>
@@ -7645,7 +7687,7 @@ document.addEventListener('keydown', e => {
             let mVenda  = getMultiplicador(atingimentoVenda1p);
 
             let ptsNps = linha.length > 9 ? extrairNumero(linha[9]) : 0;
-            let ptsCartao = 25 * mCartao; let ptsPf = 20 * mPf; let ptsSuper = 15 * mSuper; let ptsCp = 10 * mCp; let ptsSms = 10 * mSms; let ptsVenda = 10 * mVenda;
+            let ptsCartao = 25 * mCartao; let ptsPf = 20 * mPf; let ptsSuper = 20 * mSuper; let ptsCp = 0 * mCp; let ptsSms = 15 * mSms; let ptsVenda = 10 * mVenda;
             let totalPontos = ptsCartao + ptsPf + ptsSuper + ptsCp + ptsSms + ptsVenda + ptsNps;
 
             seniores.push({ numFilial: numFilialLimpo, senior: formatarNome(nomeSeniorRaw), seniorCompleto: nomeSeniorRaw, nomesQuadro: mapaNomesQuadro[numFilialLimpo] || [], cidade: cidadeFinal, foto: quadroInfo.foto, pontos: totalPontos, ptsNps: ptsNps, detFpp: fppObj, venda1p: atingimentoVenda1p, nps: notaNps, detCartao: detCartao, detSuper: detSuper, detSms: detSms, detCp: detCp, detPf: detPf });
@@ -7769,9 +7811,8 @@ document.addEventListener('keydown', e => {
     const RK_COLUNAS = [
         { k: 'cartao',  t: 'CARTÃO',        s: '25 PTS',           v: s => s.detCartao.proj,   tipo: 'perc' },
         { k: 'pf',      t: 'PARC. FATURA',  s: '20 PTS',           v: s => s.detPf.proj,       tipo: 'perc' },
-        { k: 'super',   t: 'SUPER PROT.',   s: '15 PTS',           v: s => s.detSuper.proj,    tipo: 'perc' },
-        { k: 'sms',     t: 'SMS',           s: '10 PTS',           v: s => s.detSms.proj,      tipo: 'perc' },
-        { k: 'cp',      t: 'CRÉD. PESSOAL', s: '10 PTS',           v: s => s.detCp.proj,       tipo: 'perc' },
+        { k: 'super',   t: 'SUPER PROT.',   s: '20 PTS',           v: s => s.detSuper.proj,    tipo: 'perc' },
+        { k: 'sms',     t: 'SMS',           s: '15 PTS',           v: s => s.detSms.proj,      tipo: 'perc' },
         { k: 'venda',   t: 'VENDA 1P',      s: '10 PTS',           v: s => s.venda1p,          tipo: 'perc' },
         { k: 'nps',     t: 'NPS',           s: '10 PTS',           v: s => s.nps,              tipo: 'nps' },
         { k: 'fpp',     t: 'FPP CDC',       s: 'BÔNUS 20%',        v: s => s.detFpp.atingimento, tipo: 'fpp' },
@@ -7858,7 +7899,7 @@ document.addEventListener('keydown', e => {
         document.getElementById('topo-geral').style.display = 'none'; document.getElementById('tela-selecao').style.display = 'none'; document.getElementById('tela-detalhe').style.display = 'block';
         let tituloDaCidade = esc(dadosS.cidade ? dadosS.cidade.toUpperCase() : 'CIDADE NÃO INFORMADA');
         const sub = t => `<br><span style="font-size: 0.78em; font-weight: 600; font-family: var(--font); opacity:.85;">${t}</span>`;
-        document.getElementById('cardDetalheMax').innerHTML = `<div class="detalhe-header"><h3 class="detalhe-nome">${tituloDaCidade}</h3><div class="detalhe-cidade">FL ${dadosS.numFilial}</div><div class="detalhe-senior">👤 ${esc(nomeExibicao(dadosS))}</div></div><div class="grid-blocos-indicadores">${criarBlocoHTML('💳 CARTÃO' + sub(`(META ${META_CARTAO_PERC}%) 25 PTS`), '#22d3ee', dadosS.detCartao, 'META', '', false)}${criarBlocoHTML('📄 PARCELAMENTO DE FATURA' + sub('20 PTS'), '#34f5a0', dadosS.detPf, 'META', '', true)}${criarBlocoHTML('🛡️ SUPER PROTEGIDO' + sub('15 PTS'), '#ffd24a', dadosS.detSuper, 'META', '', false)}${criarBlocoHTML('💬 SMS' + sub('10 PTS'), '#ff9f1c', dadosS.detSms, 'META', '', false)}${criarBlocoHTML('💰 CRÉDITO PESSOAL' + sub('10 PTS'), '#ff5470', dadosS.detCp, 'META', '', true)}${criarBlocoVenda1P('📦 VENDA 1P' + sub('10 PTS'), '#f5a524', dadosS.venda1p)}${criarBlocoNPS('😊 NPS' + sub('10 PTS (ATENDIMENTO)'), '#a78bfa', dadosS.nps)}${criarBlocoFPP('⭐ FPP BÔNUS 20%' + sub('(Cobrança CDC)'), '#ff9f1c', dadosS.detFpp)}</div>`;
+        document.getElementById('cardDetalheMax').innerHTML = `<div class="detalhe-header"><h3 class="detalhe-nome">${tituloDaCidade}</h3><div class="detalhe-cidade">FL ${dadosS.numFilial}</div><div class="detalhe-senior">👤 ${esc(nomeExibicao(dadosS))}</div></div><div class="grid-blocos-indicadores">${criarBlocoHTML('💳 CARTÃO' + sub(`(META ${META_CARTAO_PERC}%) 25 PTS`), '#22d3ee', dadosS.detCartao, 'META', '', false)}${criarBlocoHTML('📄 PARCELAMENTO DE FATURA' + sub('20 PTS'), '#34f5a0', dadosS.detPf, 'META', '', true)}${criarBlocoHTML('🛡️ SUPER PROTEGIDO' + sub('20 PTS'), '#ffd24a', dadosS.detSuper, 'META', '', false)}${criarBlocoHTML('💬 SMS' + sub('15 PTS'), '#ff9f1c', dadosS.detSms, 'META', '', false)}${criarBlocoVenda1P('📦 VENDA 1P' + sub('10 PTS'), '#f5a524', dadosS.venda1p)}${criarBlocoNPS('😊 NPS' + sub('10 PTS (ATENDIMENTO)'), '#a78bfa', dadosS.nps)}${criarBlocoFPP('⭐ FPP BÔNUS 20%' + sub('(Cobrança CDC)'), '#ff9f1c', dadosS.detFpp)}</div>`;
         window.scrollTo({ top: 0 });
         iniciarAnimacoes();
     }
@@ -7866,7 +7907,7 @@ document.addEventListener('keydown', e => {
     function fecharDetalhe() { filialAtiva = null; document.getElementById('tela-detalhe').style.display = 'none'; document.getElementById('topo-geral').style.display = 'block'; document.getElementById('tela-selecao').style.display = 'block'; document.querySelectorAll('.busca-ranking').forEach(input => { input.value = ''; }); filtrarSelecao('metas'); }
 
     // Faixas da campanha de cartão (premiação individual)
-    const FAIXAS_CAMPANHA_CARTAO = [ { cartoes: 8, premio: 150 }, { cartoes: 15, premio: 250 }, { cartoes: 20, premio: 300 }, { cartoes: 25, premio: 350 } ];
+    const FAIXAS_CAMPANHA_CARTAO = [ { cartoes: 8, premio: 150 }, { cartoes: 12, premio: 250 }, { cartoes: 16, premio: 300 }, { cartoes: 20, premio: 350 } ];   // Dez/26 (Virtual)
 
     function compartilharEquipeWhatsApp(numFilial) {
         const dadosS = listaCompletaSeniores.find(s => s.numFilial === numFilial); const listaColab = mapaColaboradoresGlobais[numFilial]; if (!dadosS || !listaColab) return;
@@ -7932,14 +7973,14 @@ document.addEventListener('keydown', e => {
         let tituloDaCidade = esc(dadosS.cidade ? dadosS.cidade.toUpperCase() : 'CIDADE NÃO INFORMADA'); let nomeDoSenior = esc(nomeExibicao(dadosS));
         let pCartao = calcPerc(dadosS.detCartao.proj); let pPf = calcPerc(dadosS.detPf.proj); let pSuper = calcPerc(dadosS.detSuper.proj); let pCp = calcPerc(dadosS.detCp.proj); let pSms = calcPerc(dadosS.detSms.proj); let pVenda = calcPerc(dadosS.venda1p);
         let mCartao = getMultiplicador(pCartao); let mPf = getMultiplicador(pPf); let mSuper = getMultiplicador(pSuper); let mCp = getMultiplicador(pCp); let mSms = getMultiplicador(pSms); let mVenda = getMultiplicador(pVenda);
-        let ptsCartao = 25 * mCartao; let ptsPf = 20 * mPf; let ptsSuper = 15 * mSuper; let ptsCp = 10 * mCp; let ptsSms = 10 * mSms; let ptsVenda = 10 * mVenda; let ptsNps = dadosS.ptsNps || 0;
+        let ptsCartao = 25 * mCartao; let ptsPf = 20 * mPf; let ptsSuper = 20 * mSuper; let ptsCp = 0 * mCp; let ptsSms = 15 * mSms; let ptsVenda = 10 * mVenda; let ptsNps = dadosS.ptsNps || 0;
         let pontosSimulados = ptsCartao + ptsPf + ptsSuper + ptsCp + ptsSms + ptsVenda + ptsNps;
         let gCartao = ptsCartao * 5; let gPf = ptsPf * 5; let gSuper = ptsSuper * 5; let gCp = ptsCp * 5; let gSms = ptsSms * 5; let gVenda = ptsVenda * 5; let gNps = ptsNps * 5;
         let premioBase = gCartao + gPf + gSuper + gCp + gSms + gVenda + gNps;
         let fppLogrado = dadosS.detFpp.elegivel; let valorBonus = fppLogrado ? (premioBase * 0.20) : 0; let premioFinal = premioBase + valorBonus;
         let badgesPerda = []; let totalPerdido = 0;
         function registrarPerda(nome, maxVal, ganhoAtual, icon) { let perda = maxVal - ganhoAtual; if (perda > 0) { badgesPerda.push(`<span class="badge-perda">${icon} ${nome} (R$ ${formatarValor(perda, false, true)})</span>`); totalPerdido += perda; } }
-        registrarPerda('Cartão', 156.25, gCartao, '💳'); registrarPerda('Parcelamento', 125.00, gPf, '📄'); registrarPerda('Super Protegido', 93.75, gSuper, '🛡️'); registrarPerda('SMS', 62.50, gSms, '💬'); registrarPerda('Crédito Pessoal', 62.50, gCp, '💰'); registrarPerda('Venda 1P', 62.50, gVenda, '📦'); registrarPerda('NPS', 62.50, gNps, '😊'); registrarPerda('Bônus FPP', 125.00, valorBonus, '⭐');
+        registrarPerda('Cartão', 156.25, gCartao, '💳'); registrarPerda('Parcelamento', 125.00, gPf, '📄'); registrarPerda('Super Protegido', 125.00, gSuper, '🛡️'); registrarPerda('SMS', 93.75, gSms, '💬'); registrarPerda('Venda 1P', 62.50, gVenda, '📦'); registrarPerda('NPS', 62.50, gNps, '😊'); registrarPerda('Bônus FPP', 125.00, valorBonus, '⭐');
 
         // Apenas visual: pontuação máxima possível (multiplicador 1,25x em todos os itens)
         const PTS_MAXIMO = 125;
@@ -7984,9 +8025,8 @@ document.addEventListener('keydown', e => {
                 <div class="comp-lista">
                     ${linhaComponente('Cartão', ptsCartao, 31.25, 'Ating. ' + fP(pCartao))}
                     ${linhaComponente('Parcelamento', ptsPf, 25, 'Ating. ' + fP(pPf))}
-                    ${linhaComponente('Super Protegido', ptsSuper, 18.75, 'Ating. ' + fP(pSuper))}
-                    ${linhaComponente('SMS', ptsSms, 12.5, 'Ating. ' + fP(pSms))}
-                    ${linhaComponente('Crédito Pessoal', ptsCp, 12.5, 'Ating. ' + fP(pCp))}
+                    ${linhaComponente('Super Protegido', ptsSuper, 25, 'Ating. ' + fP(pSuper))}
+                    ${linhaComponente('SMS', ptsSms, 18.75, 'Ating. ' + fP(pSms))}
                     ${linhaComponente('Venda 1P', ptsVenda, 12.5, 'Ating. ' + fP(pVenda))}
                     ${linhaComponente('NPS', ptsNps, 12.5, 'Nota ' + formatarValor(dadosS.nps, false))}
                 </div>
@@ -9566,19 +9606,6 @@ try { if (typeof listaCompletaSeniores !== 'undefined' && listaCompletaSeniores.
                 </div>
                 <div class="pz-pg">🎫 Pagamento no <b>Ticket</b></div>
             </div>
-            <\!-- PULA PRA 10 · CARTÃO DE TERCEIROS -->
-            <div class="pz-card pz-roxo">
-                <div class="pz-head"><span class="pz-ico">🏃</span><div><h4>PULA PRA 10 · CARTÃO DE TERCEIROS</h4><small>Desafio Vendedor e Vendedor Especial</small></div></div>
-                <div class="pz-itens">
-                    <div><b>GATILHO</b><span>R$ 14 mil em serviços</span></div>
-                </div>
-                <div class="pz-escada pz-escada-3">
-                    <div style="--h:60%"><small>FEZ</small><b>8%</b><span>part. CT 3º</span><i>R$ 150</i></div>
-                    <div style="--h:80%"><small>FEZ</small><b>10%</b><span>part. CT 3º</span><i>R$ 250</i></div>
-                    <div style="--h:100%"><small>FEZ</small><b>12%</b><span>part. CT 3º</span><i>R$ 350</i></div>
-                </div>
-                <div class="pz-pg">💸 Pagamento via <b>MPAY</b></div>
-            </div>
             <\!-- NSL -->
             <div class="pz-card pz-ouro">
                 <div class="pz-head"><span class="pz-ico">⭐</span><div><h4>PRÊMIO NSL</h4><small>Gatilho: 100% da cota 1P + nota ≥ 90%</small></div></div>
@@ -9606,13 +9633,11 @@ try { if (typeof listaCompletaSeniores !== 'undefined' && listaCompletaSeniores.
                 <span class="plus">+</span>
                 <div class="item-potencial"><span class="label">MAGALU CONECTA</span><span class="sub-label">( R$ 3 MIL )</span><span class="valor">R$ 300,00</span></div>
                 <span class="plus">+</span>
-                <div class="item-potencial"><span class="label">CARTÃO 3º</span><span class="sub-label">( PART. 12% )</span><span class="valor">R$ 350,00</span></div>
-                <span class="plus">+</span>
                 <div class="item-potencial"><span class="label">NSL</span><span class="sub-label">( NOTA 120% )</span><span class="valor">R$ 400,00</span></div>
                 <span class="equals">=</span>
-                <div class="item-potencial destaque"><span class="label">TOTAL ESTIMADO</span><span class="valor">R$ 2.080,00</span></div>
+                <div class="item-potencial destaque"><span class="label">TOTAL ESTIMADO</span><span class="valor">R$ 1.730,00</span></div>
             </div>
-            <div class="pot-nota">Premiações apenas, fora as comissões · Liderança com a loja em 100% da cota: NSL dobra para <b>R$ 800</b> → total <b>R$ 2.480,00</b></div>
+            <div class="pot-nota">Premiações apenas, fora as comissões · Liderança com a loja em 100% da cota: NSL dobra para <b>R$ 800</b> → total <b>R$ 2.130,00</b></div>
         </div>
     </div>
 </div>
