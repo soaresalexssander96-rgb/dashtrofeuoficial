@@ -8002,13 +8002,21 @@ document.addEventListener('keydown', e => {
             }
         }
 
+        // nome normalizado: sem acento, sem espaço duplo/NBSP, maiúsculo (CT_COLABORADOR x QUADRO às vezes vêm diferentes)
+        const normNome = v => String(v == null ? '' : v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s\u00a0]+/g, ' ').trim().toUpperCase();
         let vendedoresValidos = new Set();
         try {
-            if (json.quadro_vendedor && json.quadro_vendedor.length > 0) {
-                for(let i = 1; i < json.quadro_vendedor.length; i++) {
-                    let linha = json.quadro_vendedor[i];
-                    if(linha && linha.length > 4) {
-                        let nome = linha[4] ? linha[4].toString().trim().toUpperCase() : '';
+            const qv = json.quadro_vendedor || [];
+            if (qv.length > 0) {
+                // acha a coluna do nome pelo cabeçalho; se não achar, usa a coluna E (índice 4) como antes
+                let colNome = 4;
+                const cab = Array.isArray(qv[0]) ? qv[0].map(normNome) : [];
+                const achou = cab.findIndex(h => h === 'NOME' || h === 'NOME COMPLETO' || h === 'COLABORADOR' || h === 'NOME COLABORADOR' || h === 'VENDEDOR');
+                if (achou >= 0) colNome = achou;
+                for(let i = 1; i < qv.length; i++) {
+                    let linha = qv[i];
+                    if(linha && linha.length > colNome) {
+                        let nome = normNome(linha[colNome]);
                         if (nome) vendedoresValidos.add(nome);
                     }
                 }
@@ -8023,9 +8031,10 @@ document.addEventListener('keydown', e => {
                     let linha = json.ct_colaborador[i];
                     if(linha && linha.length > 0) {
                         let numFilialLimpo = limparChave(linha[0]);
-                        let nomeColab = linha.length > 2 && linha[2] ? linha[2].toString().trim().toUpperCase() : '';
+                        let nomeColab = linha.length > 2 && linha[2] ? normNome(linha[2]) : '';
 
-                        if (numFilialLimpo && nomeColab && vendedoresValidos.has(nomeColab)) {
+                        // QUADRO vazio/fora do padrão: não filtra (antes sumia todo mundo)
+                        if (numFilialLimpo && nomeColab && (vendedoresValidos.size === 0 || vendedoresValidos.has(nomeColab))) {
                             if (!mapaColaboradoresGlobais[numFilialLimpo]) mapaColaboradoresGlobais[numFilialLimpo] = [];
 
                             let jaExiste = mapaColaboradoresGlobais[numFilialLimpo].some(c => c.nomeRaw === nomeColab);
@@ -8810,6 +8819,12 @@ document.addEventListener('keydown', e => {
         const cfg = PARCIAL_TIPOS[tipo]; if (!cfg) return;
         let itens = [], totalGeral;
         if (tipo === 'colab') {
+            // colaboradores ainda não chegaram (dados restritos): busca de novo antes de desistir
+            if (!Object.keys(mapaColaboradoresGlobais).length) {
+                showToast('Buscando os colaboradores...', 'info', 2500);
+                try { await carregarDadosPrivados(); } catch (e) {}
+                if (!Object.keys(mapaColaboradoresGlobais).length) { showToast('Os colaboradores não vieram do servidor (CT_COLABORADOR / QUADRO). Saia e entre de novo como admin.', 'erro', 6000); return; }
+            }
             for (const f in mapaColaboradoresGlobais) mapaColaboradoresGlobais[f].forEach(c => itens.push({ ...c, filial: f }));
             itens.sort((a, b) => b.realizado - a.realizado || b.proj - a.proj);
             totalGeral = { feito: itens.reduce((t, c) => t + (c.realizado || 0), 0), premiados: itens.filter(c => c.realizado >= FAIXAS_CAMPANHA_CARTAO[0].cartoes).length, pessoas: itens.length };
