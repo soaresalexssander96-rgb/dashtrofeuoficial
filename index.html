@@ -12047,7 +12047,8 @@ carregarDados();
     async function gerarTipo(t) {
         let v = false; try { v = !!visivel(); } catch (e) {}
         if (!v) return;
-        let def; try { def = t.montar(); } catch (e) { def = null; }
+        let def; try { def = await t.montar(); } catch (e) { def = null; }
+        if (def && def.erro) return aviso(def.erro, 'erro');
         if (!def || !def.itens || !def.itens.length) return aviso('Ainda não há dados para gerar essa parcial.', 'erro');
         aviso('Gerando a parcial de ' + t.nome + '...');
         try { mostrar(t, await gerar(def, mesTxt())); }
@@ -12087,6 +12088,40 @@ carregarDados();
     const mesDoSub = () => { const t = ($('sb-sub') || {}).innerText || ''; const m = (t.split('•')[1] || '').trim(); return m ? m.replace(/\s+(\d{4})$/, ' / $1') : ''; };
     const pp = n => (n >= 0 ? '' : '') + Math.abs(n).toFixed(1).replace('.', ',') + ' pp';
 
+    // ---- Cartão por Colaborador fora do painel do Sênior (busca no Apps Script do Sênior) ----
+    // mesmas faixas do painel do Sênior (FAIXAS_CAMPANHA_CARTAO); na virada do mês, troque nos 2 lugares
+    const FAIXAS_COLAB = [ { cartoes: 8, premio: 150 }, { cartoes: 12, premio: 250 }, { cartoes: 16, premio: 300 }, { cartoes: 20, premio: 350 } ];
+    const URL_SENIOR_PADRAO = 'https://script.google.com/macros/s/AKfycbzGi892woqnrMzdInH9iJXqnQG27_NYtXhiL24QKGydrDw1MhD8pWsIGbWkTj2kO5_k/exec';
+    function urlSenior() {
+        try { const f = window.parent.document.getElementById('fonte-senior'); const m = f && f.textContent.match(/const\s+URL_WEB_APP\s*=\s*['"]([^'"]+)['"]/); if (m) return m[1]; } catch (e) {}
+        return URL_SENIOR_PADRAO;
+    }
+    const normN = v => String(v == null ? '' : v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s\u00a0]+/g, ' ').trim().toUpperCase();
+    const numN = v => { if (typeof v === 'number') return v; const t = String(v == null ? '' : v).replace(/[^\d,.-]/g, ''); return parseFloat(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t) || 0; };
+    async function colaboradoresSenior() {
+        const tk = (window.BlackAdmin && BlackAdmin.token && BlackAdmin.token()) || '';
+        if (!tk) return { erro: 'Entre como admin para gerar essa parcial.' };
+        aviso('Buscando os colaboradores...');
+        let r;
+        try { r = await fetch(urlSenior(), { method: 'POST', body: new URLSearchParams({ action: 'dados', admin_token: tk }) }).then(x => x.json()); }
+        catch (e) { return { erro: 'Não consegui falar com o servidor do Sênior. Tente de novo.' }; }
+        if (!r || r.erro) return { erro: 'O servidor do Sênior recusou (' + ((r && r.erro) || 'sem resposta') + '). Saia e entre de novo como admin.' };
+        const validos = new Set();
+        const qv = r.quadro_vendedor || [];
+        let col = 4; const cab = Array.isArray(qv[0]) ? qv[0].map(normN) : [];
+        const ach = cab.findIndex(h => ['NOME', 'NOME COMPLETO', 'COLABORADOR', 'NOME COLABORADOR', 'VENDEDOR'].includes(h)); if (ach >= 0) col = ach;
+        qv.slice(1).forEach(l => { const n = l && normN(l[col]); if (n) validos.add(n); });
+        const vistos = new Set(), itens = [];
+        (r.ct_colaborador || []).slice(1).forEach(l => {
+            if (!l || !l.length) return;
+            const filial = String(l[0] == null ? '' : l[0]).replace(/\D/g, ''), n = normN(l[2]);
+            if (!filial || !n || (validos.size && !validos.has(n)) || vistos.has(filial + '|' + n)) return;
+            vistos.add(filial + '|' + n);
+            itens.push({ filial, nome: String(l[2]).replace(/[\s\u00a0]+/g, ' ').trim().toUpperCase(), realizado: numN(l[5]) });
+        });
+        return itens.sort((a, b) => b.realizado - a.realizado || a.nome.localeCompare(b.nome));
+    }
+
     if (painel === 'gerente') {
         // Gerentes: % de atingimento por filial (aba TROFÉU) — Cartão 105% (1X) / 115% (dobradinha) e CDC 100%
         const lista = () => (typeof listaCompletaFiliais !== 'undefined' && listaCompletaFiliais) || [];
@@ -12113,7 +12148,26 @@ carregarDados();
                     nomeG(ctx, f, cy); pill(ctx, perc(f.p), 660, cy, corPerc(f.p, 100)); status(ctx, f.p, 100, 810, cy);
                     texto(ctx, f.fppElegivel ? 'OK ✔' : 'NOK ✖', 955, cy, { tam: 20, peso: 900, cor: f.fppElegivel ? '#34f5a0' : '#ff5470', alinhar: 'center' });
                 }
-            }) }
+            }) },
+            { id: 'colab', ico: '👥', nome: 'Cartão por Colaborador', montar: async () => {
+                // os colaboradores vêm do Apps Script do Sênior (abas CT COLABORADOR / QUADRO VENDEDOR), com o login de admin
+                const itens = await colaboradoresSenior();
+                if (itens.erro) return { erro: itens.erro };
+                return {
+                    l1: 'CARTÃO POR', l2: 'COLABORADOR', itens,
+                    colunas: [{ t: 'COLABORADOR', x: 132, esq: true }, { t: '🏪 FILIAL', x: 500, cor: OURO }, { t: 'REALIZADO', s: 'CARTÕES', x: 643, cor: '#8fe3ff' }, { t: '🎁 PRÊMIO', s: 'GARANTIDO', x: 790, cor: '#34f5a0' }, { t: '⬆️ PRÓXIMA', s: 'FAIXA', x: 940, cor: '#ff8fb8' }],
+                    linha: (ctx, c, cy) => {
+                        let atual = null, prox = null; FAIXAS_COLAB.forEach(f => { if (c.realizado >= f.cartoes) atual = f; else if (!prox) prox = f; });
+                        const partes = c.nome.split(' '); const curto = partes.length > 1 ? partes[0] + ' ' + partes[partes.length - 1] : partes[0];
+                        texto(ctx, curto, 132, cy, { tam: 23, peso: 800, cor: '#fff', maxW: 330 });
+                        texto(ctx, `FL ${c.filial}`, 500, cy, { tam: 22, peso: 800, cor: OURO, alinhar: 'center' });
+                        valor(ctx, c.realizado, false, 643, cy, atual ? '#34f5a0' : '#fff', 28);
+                        if (atual) pill(ctx, `R$ ${atual.premio}`, 785, cy, '#34f5a0', 20); else texto(ctx, '—', 790, cy, { tam: 26, peso: 800, cor: '#6b6478', alinhar: 'center' });
+                        if (prox) texto(ctx, `+${prox.cartoes - c.realizado} → R$ ${prox.premio}`, 940, cy, { tam: 20, peso: 800, cor: OURO, alinhar: 'center' });
+                        else texto(ctx, 'FAIXA MÁX. 🏆', 940, cy, { tam: 18, peso: 900, cor: '#34f5a0', alinhar: 'center' });
+                    }
+                };
+            } }
         ];
         visivel = () => admin();
         mesTxt = () => { const m = String(window.MES_TITULO || '').trim(); return m ? m.replace(/\s+(\d{4})$/, ' / $1') : ''; };
